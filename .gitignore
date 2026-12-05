@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.clasp.json
+.clasprc.json
+.clasprc.*.json
+.env
+.env.*
+!.env.example
+credentials*.json
+client_secret*.json
+*.log
+.DS_Store
+Thumbs.db
+.vscode

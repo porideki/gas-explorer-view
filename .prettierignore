@@ -1,0 +1,7 @@
+node_modules/
+dist/
+pnpm-lock.yaml
+.clasp.json
+.clasprc*.json
+credentials*.json
+client_secret*.json

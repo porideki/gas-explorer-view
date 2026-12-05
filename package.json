@@ -1,0 +1,27 @@
+{
+  "name": "gas-explorer-view",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Google スプレッドシートに Explorer ビューを追加する GAS",
+  "license": "MIT",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm run typecheck && pnpm run format:check && pnpm run build",
+    "clasp": "clasp",
+    "push": "pnpm run check && clasp push",
+    "open": "clasp open-script"
+  },
+  "devDependencies": {
+    "@google/clasp": "3.4.1",
+    "@types/google-apps-script": "2.0.18",
+    "prettier": "3.10.2",
+    "typescript": "7.0.2"
+  }
+}
