@@ -5,32 +5,255 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
-      /* サイドバー全体の配色と余白を設定します。 */
+      /* 基本的な余白と文字の読みやすさを設定します。 */
       body {
         margin: 0;
         padding: 16px;
-        background: #252526;
-        color: #cccccc;
         font:
-          13px/1.6 system-ui,
+          13px/1.5 system-ui,
           sans-serif;
       }
 
-      /* 見出しと初期案内を読みやすく配置します。 */
-      h1 {
-        margin: 0 0 16px;
-        font-size: 12px;
-        letter-spacing: 0.08em;
+      /* 操作部分とシート一覧を縦に配置します。 */
+      header,
+      .group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
       }
-      p {
+      h1 {
+        flex: 1;
         margin: 0;
+        font-size: 14px;
+      }
+      ul {
+        margin: 8px 0 0;
+        padding-left: 20px;
+        list-style: none;
+      }
+      li + li {
+        margin-top: 4px;
+      }
+      .sheet {
+        width: 100%;
+        text-align: left;
+        overflow-wrap: anywhere;
+      }
+      .sheet[aria-current='true'] {
+        font-weight: bold;
+      }
+      section {
+        margin-top: 12px;
+      }
+      .folder-name {
+        font-weight: bold;
+      }
+      select {
+        max-width: 100%;
+      }
+      #status {
+        min-height: 1.5em;
+      }
+      #status[role='alert'] {
+        color: #b3261e;
       }
     </style>
   </head>
   <body>
     <main>
-      <h1>EXPLORER</h1>
-      <p>Explorer の開発用サイドバーです。ツリー表示は今後追加します。</p>
+      <header>
+        <h1>Explorer</h1>
+        <button id="refresh" type="button">更新</button>
+      </header>
+      <p id="status" role="status" aria-live="polite">読み込み中…</p>
+      <form id="create-folder">
+        <input
+          id="folder-name"
+          type="text"
+          maxlength="100"
+          required
+          placeholder="フォルダ名"
+          aria-label="フォルダ名"
+        />
+        <button type="submit">フォルダを追加</button>
+      </form>
+      <div id="folders"></div>
+      <section>
+        <h2>未分類</h2>
+        <ul id="unassigned"></ul>
+      </section>
     </main>
+    <script>
+      // 画面要素と通信状態を保持します。
+      const foldersElement = document.getElementById('folders');
+      const unassignedElement = document.getElementById('unassigned');
+      const createForm = document.getElementById('create-folder');
+      const folderName = document.getElementById('folder-name');
+      const status = document.getElementById('status');
+      const refreshButton = document.getElementById('refresh');
+      const collapsedFolders = new Set();
+      let busy = false;
+
+      // 通信中の重複操作を抑え、結果を読み上げ可能な領域に表示します。
+      function setBusy(value) {
+        busy = value;
+        refreshButton.disabled = value;
+        createForm.querySelector('button').disabled = value;
+        document
+          .querySelectorAll('.sheet, .move-sheet, .remove-sheet')
+          .forEach((control) => {
+            control.disabled = value || control.dataset.hidden === 'true';
+          });
+      }
+
+      function showError(error) {
+        status.setAttribute('role', 'alert');
+        status.textContent =
+          error && error.message ? error.message : '操作に失敗しました。';
+        setBusy(false);
+      }
+
+      // シート名をテキストとして描画し、選択時には該当シートへ移動します。
+      function createSheetItem(sheet, assigned) {
+        const item = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'sheet';
+        button.textContent = sheet.name + (sheet.hidden ? '（非表示）' : '');
+        button.dataset.hidden = String(sheet.hidden);
+        button.disabled = sheet.hidden;
+        if (sheet.id === currentState.activeSheetId)
+          button.setAttribute('aria-current', 'true');
+        button.addEventListener('click', () => activate(sheet.id));
+        item.append(button);
+        if (assigned) {
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'remove-sheet';
+          remove.textContent = 'フォルダから外す';
+          remove.addEventListener('click', () =>
+            mutate('removeExplorerSheetFromFolder', sheet.id),
+          );
+          item.append(remove);
+        }
+        return item;
+      }
+
+      let currentState;
+
+      // フォルダと未分類の一覧を、保存した所属と現在のシート情報から描画します。
+      function render(state) {
+        currentState = state;
+        foldersElement.replaceChildren();
+        unassignedElement.replaceChildren();
+        const assignedIds = new Set(
+          state.folders.flatMap((folder) => folder.sheetIds),
+        );
+        state.folders.forEach((folder) => {
+          const section = document.createElement('section');
+          const heading = document.createElement('div');
+          heading.className = 'group';
+          const toggle = document.createElement('button');
+          const list = document.createElement('ul');
+          const collapsed = collapsedFolders.has(folder.id);
+          list.id = 'folder-' + folder.id;
+          list.hidden = collapsed;
+          toggle.type = 'button';
+          toggle.textContent = collapsed ? '▶' : '▼';
+          toggle.setAttribute('aria-expanded', String(!collapsed));
+          toggle.setAttribute('aria-controls', list.id);
+          toggle.addEventListener('click', () => {
+            if (list.hidden) collapsedFolders.delete(folder.id);
+            else collapsedFolders.add(folder.id);
+            list.hidden = !list.hidden;
+            toggle.textContent = list.hidden ? '▶' : '▼';
+            toggle.setAttribute('aria-expanded', String(!list.hidden));
+          });
+          const name = document.createElement('span');
+          name.className = 'folder-name';
+          name.textContent = folder.name;
+          heading.append(toggle, name);
+          section.append(heading, list);
+          folder.sheetIds.forEach((id) => {
+            const sheet = state.sheets.find((item) => item.id === id);
+            if (sheet) list.append(createSheetItem(sheet, true));
+          });
+
+          // 未分類のシートから追加先を選べるようにします。
+          const select = document.createElement('select');
+          select.className = 'move-sheet';
+          select.setAttribute('aria-label', folder.name + ' に追加するシート');
+          const placeholder = new Option('シートを追加…', '');
+          select.add(placeholder);
+          state.sheets
+            .filter((sheet) => !folder.sheetIds.includes(sheet.id))
+            .forEach((sheet) => {
+              select.add(new Option(sheet.name, String(sheet.id)));
+            });
+          select.addEventListener('change', () => {
+            if (select.value)
+              mutate(
+                'addExplorerSheetToFolder',
+                folder.id,
+                Number(select.value),
+              );
+          });
+          section.append(select);
+          foldersElement.append(section);
+        });
+        state.sheets
+          .filter((sheet) => !assignedIds.has(sheet.id))
+          .forEach((sheet) => {
+            unassignedElement.append(createSheetItem(sheet, false));
+          });
+        status.setAttribute('role', 'status');
+        status.textContent = state.sheets.length ? '' : 'シートがありません。';
+        setBusy(false);
+      }
+
+      // フォルダ構成の変更を GAS に送り、結果で一覧を更新します。
+      function mutate(method, ...args) {
+        if (busy) return;
+        status.textContent = '保存中…';
+        setBusy(true);
+        google.script.run
+          .withSuccessHandler(render)
+          .withFailureHandler(showError)
+          [method](...args);
+      }
+
+      // 最新の一覧を取得し、シートの追加や名前変更を反映します。
+      function refresh() {
+        if (busy) return;
+        status.textContent = '読み込み中…';
+        setBusy(true);
+        google.script.run
+          .withSuccessHandler(render)
+          .withFailureHandler(showError)
+          .getExplorerState();
+      }
+
+      // 選択したシートに移動し、現在位置を更新します。
+      function activate(sheetId) {
+        if (busy) return;
+        status.textContent = '移動中…';
+        setBusy(true);
+        google.script.run
+          .withSuccessHandler(render)
+          .withFailureHandler(showError)
+          .activateExplorerSheet(sheetId);
+      }
+
+      // フォルダの作成と一覧の手動更新を操作に結び付けます。
+      createForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (!busy) {
+          mutate('createExplorerFolder', folderName.value);
+          folderName.value = '';
+        }
+      });
+      refreshButton.addEventListener('click', refresh);
+      refresh();
+    </script>
   </body>
 </html>

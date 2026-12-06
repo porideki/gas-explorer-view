@@ -11,9 +11,10 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "pnpm run typecheck && pnpm run format:check && pnpm run build",
+    "check": "pnpm run typecheck && pnpm run format:check && pnpm run build && pnpm run test",
     "clasp": "clasp",
     "push": "pnpm run check && clasp push",
     "open": "clasp open-script"
