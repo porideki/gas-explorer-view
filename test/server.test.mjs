@@ -24,6 +24,13 @@ function createContext() {
     setActiveSheet: (sheet) => {
       active = sheets.find((item) => item.id === sheet.getSheetId());
     },
+    deleteSheet: (sheet) => {
+      const index = sheets.findIndex((item) => item.id === sheet.getSheetId());
+      if (index < 0 || sheets.length === 1)
+        throw new Error('シートを削除できません。');
+      sheets.splice(index, 1);
+      if (active.id === sheet.getSheetId()) active = sheets[0];
+    },
   };
 
   // ドキュメントプロパティとロックの呼び出し結果を記録します。
@@ -94,4 +101,34 @@ test('無効な入力、削除済みシート、非表示シートを処理す�
   context.addExplorerSheetToFolder('folder-1', 30);
   sheets.pop();
   assert.equal(context.getExplorerState().folders[0].sheetIds.length, 0);
+});
+
+test('フォルダ間の並べ替えと削除を保存する', () => {
+  const { context, sheets, getLockCount } = createContext();
+
+  // 同じフォルダ内、未分類、別フォルダへの移動順を確認します。
+  context.createExplorerFolder('分類');
+  context.addExplorerSheetToFolder('folder-1', 10);
+  context.addExplorerSheetToFolder('folder-1', 30);
+  assert.deepEqual(
+    Array.from(
+      context.moveExplorerSheet(30, 'folder-1', 0).folders[0].sheetIds,
+    ),
+    [30, 10],
+  );
+  assert.deepEqual(
+    Array.from(context.moveExplorerSheet(10, null, 0).unassignedSheetIds),
+    [10, 20],
+  );
+
+  // フォルダ削除ではシート実体を維持し、シート削除では実体を取り除きます。
+  const deletedFolder = context.deleteExplorerFolder('folder-1');
+  assert.equal(deletedFolder.folders.length, 0);
+  assert.deepEqual(Array.from(deletedFolder.unassignedSheetIds), [10, 20, 30]);
+  context.deleteExplorerSheet(20);
+  assert.deepEqual(
+    sheets.map((sheet) => sheet.id),
+    [10, 30],
+  );
+  assert.equal(getLockCount(), 0);
 });
