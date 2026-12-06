@@ -92,6 +92,7 @@
       const status = document.getElementById('status');
       const refreshButton = document.getElementById('refresh');
       const collapsedFolders = new Set();
+      const refreshIntervalMs = 15000;
       let busy = false;
 
       // 通信中の重複操作を抑え、結果を読み上げ可能な領域に表示します。
@@ -222,13 +223,22 @@
           [method](...args);
       }
 
-      // 最新の一覧を取得し、シートの追加や名前変更を反映します。
-      function refresh() {
+      // 最新の一覧を取得し、変更がない自動更新では再描画を省きます。
+      function refresh(silent = false) {
         if (busy) return;
-        status.textContent = '読み込み中…';
+        if (!silent) status.textContent = '読み込み中…';
         setBusy(true);
         google.script.run
-          .withSuccessHandler(render)
+          .withSuccessHandler((state) => {
+            if (
+              silent &&
+              JSON.stringify(state) === JSON.stringify(currentState)
+            ) {
+              setBusy(false);
+              return;
+            }
+            render(state);
+          })
           .withFailureHandler(showError)
           .getExplorerState();
       }
@@ -252,7 +262,13 @@
           folderName.value = '';
         }
       });
-      refreshButton.addEventListener('click', refresh);
+      refreshButton.addEventListener('click', () => refresh());
+
+      // 表示中のサイドバーを定期更新し、戻ってきた際にも即時に確認します。
+      setInterval(() => {
+        if (!document.hidden) refresh(true);
+      }, refreshIntervalMs);
+      window.addEventListener('focus', () => refresh(true));
       refresh();
     </script>
   </body>
