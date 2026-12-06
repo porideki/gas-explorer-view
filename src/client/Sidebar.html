@@ -94,6 +94,9 @@
       const collapsedFolders = new Set();
       const refreshIntervalMs = 15000;
       let busy = false;
+      let refreshInFlight = false;
+      let operationVersion = 0;
+      let pendingRemoteState;
 
       // 通信中の重複操作を抑え、結果を読み上げ可能な領域に表示します。
       function setBusy(value) {
@@ -144,6 +147,7 @@
 
       // フォルダと未分類の一覧を、保存した所属と現在のシート情報から描画します。
       function render(state) {
+        pendingRemoteState = undefined;
         currentState = state;
         foldersElement.replaceChildren();
         unassignedElement.replaceChildren();
@@ -215,6 +219,8 @@
       // フォルダ構成の変更を GAS に送り、結果で一覧を更新します。
       function mutate(method, ...args) {
         if (busy) return;
+        operationVersion += 1;
+        pendingRemoteState = undefined;
         status.textContent = '保存中…';
         setBusy(true);
         google.script.run
@@ -223,29 +229,48 @@
           [method](...args);
       }
 
-      // 最新の一覧を取得し、変更がない自動更新では再描画を省きます。
+      // 自動確認は操作を止めず、古い応答や変更のない応答を描画しません。
       function refresh(silent = false) {
-        if (busy) return;
+        if (busy || refreshInFlight) return;
+        refreshInFlight = true;
+        const requestedVersion = operationVersion;
         if (!silent) status.textContent = '読み込み中…';
-        setBusy(true);
         google.script.run
           .withSuccessHandler((state) => {
+            refreshInFlight = false;
+            if (busy || requestedVersion !== operationVersion) return;
+            if (JSON.stringify(state) === JSON.stringify(currentState)) {
+              pendingRemoteState = undefined;
+              if (!silent) {
+                status.setAttribute('role', 'status');
+                status.textContent = state.sheets.length
+                  ? ''
+                  : 'シートがありません。';
+              }
+              return;
+            }
             if (
               silent &&
-              JSON.stringify(state) === JSON.stringify(currentState)
+              document.activeElement?.classList.contains('move-sheet')
             ) {
-              setBusy(false);
+              pendingRemoteState = state;
               return;
             }
             render(state);
           })
-          .withFailureHandler(showError)
+          .withFailureHandler((error) => {
+            refreshInFlight = false;
+            if (!silent && !busy && requestedVersion === operationVersion)
+              showError(error);
+          })
           .getExplorerState();
       }
 
       // 選択したシートに移動し、現在位置を更新します。
       function activate(sheetId) {
         if (busy) return;
+        operationVersion += 1;
+        pendingRemoteState = undefined;
         status.textContent = '移動中…';
         setBusy(true);
         google.script.run
@@ -263,6 +288,18 @@
         }
       });
       refreshButton.addEventListener('click', () => refresh());
+
+      // シート選択中に届いた変更は、選択操作を終えてから反映します。
+      foldersElement.addEventListener('focusout', () => {
+        setTimeout(() => {
+          if (
+            pendingRemoteState &&
+            !busy &&
+            !document.activeElement?.classList.contains('move-sheet')
+          )
+            render(pendingRemoteState);
+        }, 0);
+      });
 
       // 表示中のサイドバーを定期更新し、戻ってきた際にも即時に確認します。
       setInterval(() => {
