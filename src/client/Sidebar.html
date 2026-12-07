@@ -212,7 +212,7 @@
       .sheet:disabled {
         pointer-events: none;
       }
-      /* 右クリックとメニューボタンから、シートに近い色パレットを開きます。 */
+      /* 右クリックとメニューボタンから、操作メニューと色パレットを開きます。 */
       .menu-trigger {
         flex: none;
         width: 25px;
@@ -231,7 +231,7 @@
       .menu-trigger:hover {
         background: var(--surface);
       }
-      .color-menu {
+      .context-menu {
         position: fixed;
         z-index: 10;
         width: 256px;
@@ -243,15 +243,43 @@
         color: #3c4043;
         font-size: 13px;
       }
-      .color-menu[hidden] {
+      .context-menu[data-view='actions'] {
+        width: 220px;
+        padding: 6px;
+      }
+      .context-menu[hidden],
+      .menu-panel[hidden] {
         display: none;
       }
-      .color-menu-title {
+      .context-menu-title {
         margin: 0 0 8px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
         font-weight: 600;
+      }
+      .context-menu[data-view='actions'] .context-menu-title {
+        margin: 4px 8px 6px;
+      }
+      .submenu-action {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .submenu-swatch {
+        flex: none;
+        width: 14px;
+        height: 14px;
+        border: 1px solid #dadce0;
+        border-radius: 50%;
+        background: var(--selected-color, #fff);
+      }
+      .submenu-label {
+        flex: 1;
+      }
+      .submenu-chevron {
+        font-size: 18px;
+        line-height: 1;
       }
       .color-grid {
         display: grid;
@@ -274,7 +302,7 @@
         outline: 2px solid #1a73e8;
         outline-offset: 1px;
       }
-      .color-menu-action {
+      .context-menu-action {
         display: block;
         width: 100%;
         min-width: 0;
@@ -288,10 +316,10 @@
         text-align: left;
         cursor: pointer;
       }
-      .color-menu-action:hover {
+      .context-menu-action:hover {
         background: #f1f3f4;
       }
-      .color-menu-action:disabled {
+      .context-menu-action:disabled {
         color: #9aa0a6;
         background: #fff;
       }
@@ -404,32 +432,53 @@
       </section>
     </main>
     <div
-      id="color-menu"
-      class="color-menu"
+      id="context-menu"
+      class="context-menu"
       role="dialog"
-      aria-label="色を変更"
+      aria-label="操作メニュー"
       tabindex="-1"
       hidden
     >
-      <p id="color-menu-title" class="color-menu-title"></p>
-      <div
-        id="color-grid"
-        class="color-grid"
-        role="group"
-        aria-label="色の候補"
-      ></div>
-      <label class="color-menu-action custom-color-label">
-        カスタム色…
-        <input
-          id="custom-color"
-          class="custom-color-input"
-          type="color"
-          aria-label="カスタム色を選択"
-        />
-      </label>
-      <button id="reset-color" class="color-menu-action" type="button">
-        色をリセット
-      </button>
+      <div id="action-panel" class="menu-panel">
+        <p id="context-menu-title" class="context-menu-title"></p>
+        <button
+          id="show-color-palette"
+          class="context-menu-action submenu-action"
+          type="button"
+        >
+          <span
+            id="menu-color-swatch"
+            class="submenu-swatch"
+            aria-hidden="true"
+          ></span>
+          <span class="submenu-label">色を変更</span>
+          <span class="submenu-chevron" aria-hidden="true">›</span>
+        </button>
+      </div>
+      <div id="palette-panel" class="menu-panel" hidden>
+        <button id="back-to-menu" class="context-menu-action" type="button">
+          ‹ メニューに戻る
+        </button>
+        <p id="palette-title" class="context-menu-title"></p>
+        <div
+          id="color-grid"
+          class="color-grid"
+          role="group"
+          aria-label="色の候補"
+        ></div>
+        <label class="context-menu-action custom-color-label">
+          カスタム色…
+          <input
+            id="custom-color"
+            class="custom-color-input"
+            type="color"
+            aria-label="カスタム色を選択"
+          />
+        </label>
+        <button id="reset-color" class="context-menu-action" type="button">
+          色をリセット
+        </button>
+      </div>
     </div>
     <script>
       // 画面要素と通信状態を保持します。
@@ -443,8 +492,15 @@
         document.getElementById('toggle-unassigned');
       const status = document.getElementById('status');
       const refreshButton = document.getElementById('refresh');
-      const colorMenu = document.getElementById('color-menu');
-      const colorMenuTitle = document.getElementById('color-menu-title');
+      const contextMenu = document.getElementById('context-menu');
+      const actionPanel = document.getElementById('action-panel');
+      const palettePanel = document.getElementById('palette-panel');
+      const contextMenuTitle = document.getElementById('context-menu-title');
+      const paletteTitle = document.getElementById('palette-title');
+      const showColorPaletteButton =
+        document.getElementById('show-color-palette');
+      const menuColorSwatch = document.getElementById('menu-color-swatch');
+      const backToMenuButton = document.getElementById('back-to-menu');
       const colorGrid = document.getElementById('color-grid');
       const customColor = document.getElementById('custom-color');
       const resetColor = document.getElementById('reset-color');
@@ -496,7 +552,8 @@
       let refreshInFlight = false;
       let operationVersion = 0;
       let pendingRemoteState;
-      let colorMenuTarget;
+      let menuTarget;
+      let menuAnchor;
 
       // 通信中の重複操作を抑え、結果を読み上げ可能な領域に表示します。
       function setBusy(value) {
@@ -519,17 +576,65 @@
         setBusy(false);
       }
 
-      // 表示中のメニューを閉じ、次回の更新で保留中の変更を反映できるようにします。
-      function closeColorMenu() {
-        colorMenu.hidden = true;
-        colorMenuTarget = undefined;
+      // メニューを閉じ、次回の更新で保留中の変更を反映できるようにします。
+      function closeContextMenu() {
+        contextMenu.hidden = true;
+        menuTarget = undefined;
       }
 
-      // 選択対象に応じた色パレットを作り、サイドバー内に収まる位置へ表示します。
-      function openColorMenu(method, id, label, color, x, y) {
+      // メニューの内容が切り替わっても、サイドバー内に収まる位置を保ちます。
+      function positionContextMenu() {
+        contextMenu.style.left =
+          Math.max(
+            8,
+            Math.min(
+              menuAnchor.x,
+              window.innerWidth - contextMenu.offsetWidth - 8,
+            ),
+          ) + 'px';
+        contextMenu.style.top =
+          Math.max(
+            8,
+            Math.min(
+              menuAnchor.y,
+              window.innerHeight - contextMenu.offsetHeight - 8,
+            ),
+          ) + 'px';
+      }
+
+      // 対象の操作メニューを開き、今後の項目を追加できる一覧を表示します。
+      function openContextMenu(kind, id, label, color, x, y) {
         if (busy) return;
-        colorMenuTarget = { method, id };
-        colorMenuTitle.textContent = label + ' の色を変更';
+        menuTarget = { kind, id, label, color };
+        menuAnchor = { x, y };
+        contextMenuTitle.textContent = label;
+        menuColorSwatch.style.setProperty(
+          '--selected-color',
+          color || '#ffffff',
+        );
+        palettePanel.hidden = true;
+        actionPanel.hidden = false;
+        contextMenu.dataset.view = 'actions';
+        contextMenu.hidden = false;
+        positionContextMenu();
+        showColorPaletteButton.focus();
+      }
+
+      // メニューの対象種別に応じて、色の変更を既存の保存処理へ送ります。
+      function setMenuColor(color) {
+        if (!menuTarget) return;
+        const method =
+          menuTarget.kind === 'sheet'
+            ? 'setExplorerSheetColor'
+            : 'setExplorerFolderColor';
+        mutate(method, menuTarget.id, color);
+      }
+
+      // 操作メニューの「色を変更」から、選択対象の色パレットへ進みます。
+      function openColorPalette() {
+        if (!menuTarget) return;
+        const { label, color } = menuTarget;
+        paletteTitle.textContent = label + ' の色';
         colorGrid.replaceChildren();
         paletteColors.forEach((value) => {
           const swatch = document.createElement('button');
@@ -542,37 +647,30 @@
             String(color?.toLowerCase() === value),
           );
           swatch.title = value;
-          swatch.addEventListener('click', () => mutate(method, id, value));
+          swatch.addEventListener('click', () => setMenuColor(value));
           colorGrid.append(swatch);
         });
         customColor.value = color || '#ffffff';
         resetColor.disabled = !color;
-        colorMenu.hidden = false;
-        colorMenu.style.left =
-          Math.max(
-            8,
-            Math.min(x, window.innerWidth - colorMenu.offsetWidth - 8),
-          ) + 'px';
-        colorMenu.style.top =
-          Math.max(
-            8,
-            Math.min(y, window.innerHeight - colorMenu.offsetHeight - 8),
-          ) + 'px';
-        colorMenu.focus();
+        actionPanel.hidden = true;
+        palettePanel.hidden = false;
+        contextMenu.dataset.view = 'palette';
+        positionContextMenu();
+        backToMenuButton.focus();
       }
 
       // マウスとキーボードの両方から同じメニューを開けるボタンを作ります。
-      function createMenuTrigger(method, id, label, color) {
+      function createMenuTrigger(kind, id, label, color) {
         const trigger = document.createElement('button');
         trigger.type = 'button';
         trigger.className = 'menu-trigger';
         trigger.textContent = '⋮';
-        trigger.setAttribute('aria-label', label + ' の色メニュー');
+        trigger.setAttribute('aria-label', label + ' の操作メニュー');
         trigger.setAttribute('aria-haspopup', 'dialog');
-        trigger.title = '色を変更';
+        trigger.title = 'メニューを開く';
         trigger.addEventListener('click', () => {
           const rect = trigger.getBoundingClientRect();
-          openColorMenu(method, id, label, color, rect.left, rect.bottom + 2);
+          openContextMenu(kind, id, label, color, rect.left, rect.bottom + 2);
         });
         return trigger;
       }
@@ -584,8 +682,8 @@
         item.dataset.sheetId = String(sheet.id);
         item.addEventListener('contextmenu', (event) => {
           event.preventDefault();
-          openColorMenu(
-            'setExplorerSheetColor',
+          openContextMenu(
+            'sheet',
             sheet.id,
             'シート「' + sheet.name + '」',
             sheet.color,
@@ -619,7 +717,7 @@
           handle,
           button,
           createMenuTrigger(
-            'setExplorerSheetColor',
+            'sheet',
             sheet.id,
             'シート「' + sheet.name + '」',
             sheet.color,
@@ -683,6 +781,7 @@
 
       // フォルダと未分類の一覧を、保存した所属と現在のシート情報から描画します。
       function render(state) {
+        closeContextMenu();
         pendingRemoteState = undefined;
         currentState = state;
         foldersElement.replaceChildren();
@@ -694,8 +793,8 @@
           heading.className = 'folder-heading';
           heading.addEventListener('contextmenu', (event) => {
             event.preventDefault();
-            openColorMenu(
-              'setExplorerFolderColor',
+            openContextMenu(
+              'folder',
               folder.id,
               'フォルダ「' + folder.name + '」',
               folder.color,
@@ -757,7 +856,7 @@
             toggle,
             name,
             createMenuTrigger(
-              'setExplorerFolderColor',
+              'folder',
               folder.id,
               'フォルダ「' + folder.name + '」',
               folder.color,
@@ -825,7 +924,7 @@
       // フォルダ構成の変更を GAS に送り、結果で一覧を更新します。
       function mutate(method, ...args) {
         if (busy) return;
-        closeColorMenu();
+        closeContextMenu();
         operationVersion += 1;
         pendingRemoteState = undefined;
         status.textContent = '保存中…';
@@ -857,7 +956,7 @@
             if (
               silent &&
               (document.querySelector('.create-sheet:not([hidden])') ||
-                !colorMenu.hidden)
+                !contextMenu.hidden)
             ) {
               pendingRemoteState = state;
               return;
@@ -900,25 +999,33 @@
       });
       refreshButton.addEventListener('click', () => refresh());
 
+      // 操作メニューと色パレットを往復します。
+      showColorPaletteButton.addEventListener('click', openColorPalette);
+      backToMenuButton.addEventListener('click', () => {
+        palettePanel.hidden = true;
+        actionPanel.hidden = false;
+        contextMenu.dataset.view = 'actions';
+        positionContextMenu();
+        showColorPaletteButton.focus();
+      });
+
       // 色のカスタム選択とリセットを、現在開いている対象へ反映します。
       customColor.addEventListener('change', () => {
-        if (colorMenuTarget)
-          mutate(colorMenuTarget.method, colorMenuTarget.id, customColor.value);
+        setMenuColor(customColor.value);
       });
       resetColor.addEventListener('click', () => {
-        if (colorMenuTarget)
-          mutate(colorMenuTarget.method, colorMenuTarget.id, null);
+        setMenuColor(null);
       });
 
       // メニュー外の操作または Escape で閉じ、他の場所の右クリックは通常どおりにします。
       document.addEventListener('pointerdown', (event) => {
-        if (!colorMenu.hidden && !colorMenu.contains(event.target))
-          closeColorMenu();
+        if (!contextMenu.hidden && !contextMenu.contains(event.target))
+          closeContextMenu();
       });
       document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !colorMenu.hidden) {
+        if (event.key === 'Escape' && !contextMenu.hidden) {
           event.preventDefault();
-          closeColorMenu();
+          closeContextMenu();
         }
       });
 
@@ -951,7 +1058,7 @@
             pendingRemoteState &&
             !busy &&
             !document.querySelector('.create-sheet:not([hidden])') &&
-            colorMenu.hidden
+            contextMenu.hidden
           )
             render(pendingRemoteState);
         }, 0);
