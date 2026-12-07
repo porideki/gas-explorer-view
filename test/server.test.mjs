@@ -13,6 +13,7 @@ function createContext() {
     { id: 30, name: '明細', hidden: false },
   ];
   let active = sheets[0];
+  let nextSheetId = 40;
   const spreadsheet = {
     getSheets: () =>
       sheets.map((sheet) => ({
@@ -23,6 +24,15 @@ function createContext() {
     getActiveSheet: () => ({ getSheetId: () => active.id }),
     setActiveSheet: (sheet) => {
       active = sheets.find((item) => item.id === sheet.getSheetId());
+    },
+    insertSheet: (name) => {
+      if (sheets.some((sheet) => sheet.name === name)) {
+        throw new Error('同じ名前のシートが存在します。');
+      }
+      const sheet = { id: nextSheetId++, name, hidden: false };
+      sheets.push(sheet);
+      active = sheet;
+      return { getSheetId: () => sheet.id };
     },
     deleteSheet: (sheet) => {
       const index = sheets.findIndex((item) => item.id === sheet.getSheetId());
@@ -78,6 +88,41 @@ test('フォルダへの追加、移動、除外とシートへの移動', () =>
     context.removeExplorerSheetFromFolder(30).folders[0].sheetIds.length,
     0,
   );
+  assert.equal(getLockCount(), 0);
+});
+
+test('フォルダ内に新規シートを作成して所属を保存する', () => {
+  const { context, sheets, properties, getLockCount } = createContext();
+
+  // 作成したシートが実体とフォルダの両方に存在し、未分類には現れないことを確認します。
+  context.createExplorerFolder('業務');
+  const created = context.createExplorerSheetInFolder(
+    'folder-1',
+    '  新規シート  ',
+  );
+  assert.equal(sheets.at(-1).name, '新規シート');
+  assert.deepEqual(Array.from(created.folders[0].sheetIds), [40]);
+  assert.equal(created.unassignedSheetIds.includes(40), false);
+  assert.equal(created.activeSheetId, 40);
+  assert.deepEqual(
+    JSON.parse(properties.get('explorerFolders'))[0].sheetIds,
+    [40],
+  );
+
+  // 不正な名前、存在しないフォルダ、重複名ではシートを増やしません。
+  assert.throws(
+    () => context.createExplorerSheetInFolder('folder-1', '  '),
+    /シート名/,
+  );
+  assert.throws(
+    () => context.createExplorerSheetInFolder('missing', '別シート'),
+    /フォルダ/,
+  );
+  assert.throws(
+    () => context.createExplorerSheetInFolder('folder-1', '新規シート'),
+    /同じ名前/,
+  );
+  assert.equal(sheets.length, 4);
   assert.equal(getLockCount(), 0);
 });
 

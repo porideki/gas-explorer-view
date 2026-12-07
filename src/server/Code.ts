@@ -121,6 +121,33 @@ function createExplorerFolder(name: string): ExplorerState {
   return getExplorerState();
 }
 
+/** 新しいシートを作成し、指定したフォルダへ追加します。 */
+function createExplorerSheetInFolder(
+  folderId: string,
+  name: string,
+): ExplorerState {
+  // シート名を検証し、フォルダの確認から所属の保存まで直列化します。
+  const normalized = typeof name === 'string' ? name.trim() : '';
+  if (!normalized || normalized.length > 100) {
+    throw new Error('シート名は1～100文字で入力してください。');
+  }
+  const lock = LockService.getDocumentLock();
+  lock.waitLock(10000);
+  try {
+    const folders = readExplorerFolders();
+    const target = folders.find((folder) => folder.id === folderId);
+    if (!target) throw new Error('フォルダが見つかりません。');
+
+    // スプレッドシート上に実体を作り、その ID をフォルダの末尾に保存します。
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().insertSheet(normalized);
+    target.sheetIds.push(sheet.getSheetId());
+    writeExplorerFolders(folders);
+  } finally {
+    lock.releaseLock();
+  }
+  return getExplorerState();
+}
+
 /** 指定したシートをフォルダに追加して一覧を返します。 */
 function addExplorerSheetToFolder(
   folderId: string,

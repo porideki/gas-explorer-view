@@ -226,6 +226,21 @@
       .move-sheet[hidden] {
         display: none;
       }
+      .create-sheet {
+        display: flex;
+        gap: 6px;
+        margin: 5px 0 5px 12px;
+      }
+      .create-sheet[hidden] {
+        display: none;
+      }
+      .create-sheet input {
+        width: 100%;
+        min-width: 0;
+      }
+      .create-sheet button {
+        white-space: nowrap;
+      }
 
       /* 読み込みやエラーの通知は必要なときだけ表示します。 */
       #status {
@@ -339,7 +354,7 @@
         createForm.querySelector('button').disabled = value;
         document
           .querySelectorAll(
-            '.sheet, .move-sheet, .remove-sheet, .folder-add, .folder-remove, #add-unassigned, #show-create-folder',
+            '.sheet, .move-sheet, .create-sheet button, .create-sheet input, .remove-sheet, .folder-add, .folder-remove, #add-unassigned, #show-create-folder',
           )
           .forEach((control) => {
             control.disabled = value || control.dataset.hidden === 'true';
@@ -502,31 +517,76 @@
           bindDropTarget(list, list, folder.id);
           bindDropTarget(heading, list, folder.id);
 
-          // 未分類のシートから追加先を選べるようにします。
+          // 新規作成と既存シートの移動を同じ追加メニューから選べるようにします。
           const select = document.createElement('select');
           select.className = 'move-sheet';
           select.hidden = true;
           select.setAttribute('aria-label', folder.name + ' に追加するシート');
           const placeholder = new Option('シートを追加…', '');
           select.add(placeholder);
+          select.add(new Option('新しいシートを作成…', '__create__'));
           state.sheets
             .filter((sheet) => !folder.sheetIds.includes(sheet.id))
             .forEach((sheet) => {
               select.add(new Option(sheet.name, String(sheet.id)));
             });
           select.addEventListener('change', () => {
-            if (select.value)
+            if (select.value === '__create__') {
+              select.hidden = true;
+              createSheetForm.hidden = false;
+              sheetName.focus();
+            } else if (select.value) {
               mutate(
                 'addExplorerSheetToFolder',
                 folder.id,
                 Number(select.value),
               );
+            }
           });
+          const createSheetForm = document.createElement('form');
+          createSheetForm.className = 'create-sheet';
+          createSheetForm.hidden = true;
+          const sheetName = document.createElement('input');
+          sheetName.type = 'text';
+          sheetName.maxLength = 100;
+          sheetName.required = true;
+          sheetName.placeholder = '新しいシート名';
+          sheetName.setAttribute(
+            'aria-label',
+            folder.name + ' の新しいシート名',
+          );
+          const submitSheet = document.createElement('button');
+          submitSheet.type = 'submit';
+          submitSheet.textContent = '作成';
+          const cancelSheet = document.createElement('button');
+          cancelSheet.type = 'button';
+          cancelSheet.textContent = '取消';
+          cancelSheet.addEventListener('click', () => {
+            createSheetForm.hidden = true;
+            sheetName.value = '';
+            select.value = '';
+            select.hidden = false;
+            select.focus();
+          });
+          createSheetForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            if (!busy)
+              mutate('createExplorerSheetInFolder', folder.id, sheetName.value);
+          });
+          createSheetForm.append(sheetName, submitSheet, cancelSheet);
           add.addEventListener('click', () => {
+            if (!createSheetForm.hidden) {
+              createSheetForm.hidden = true;
+              sheetName.value = '';
+              select.value = '';
+              select.hidden = false;
+              select.focus();
+              return;
+            }
             select.hidden = !select.hidden;
             if (!select.hidden) select.focus();
           });
-          section.append(select);
+          section.append(select, createSheetForm);
           foldersElement.append(section);
         });
         state.unassignedSheetIds.forEach((id) => {
@@ -578,7 +638,9 @@
             }
             if (
               silent &&
-              document.activeElement?.classList.contains('move-sheet')
+              document.activeElement?.matches(
+                '.move-sheet, .create-sheet input',
+              )
             ) {
               pendingRemoteState = state;
               return;
@@ -662,7 +724,7 @@
           if (
             pendingRemoteState &&
             !busy &&
-            !document.activeElement?.classList.contains('move-sheet')
+            !document.activeElement?.matches('.move-sheet, .create-sheet input')
           )
             render(pendingRemoteState);
         }, 0);
