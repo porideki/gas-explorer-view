@@ -170,6 +170,13 @@
         min-height: 27px;
         gap: 6px;
       }
+      .empty-message {
+        display: flex;
+        align-items: center;
+        min-height: 27px;
+        padding-left: 22px;
+        color: var(--ink);
+      }
       .drag-handle {
         flex: none;
         width: 16px;
@@ -384,6 +391,15 @@
         return item;
       }
 
+      // シートがない一覧には、ドロップ領域を残したまま案内を表示します。
+      function showEmptyList(list) {
+        if (list.children.length) return;
+        const message = document.createElement('li');
+        message.className = 'empty-message';
+        message.textContent = 'シートがありません';
+        list.append(message);
+      }
+
       // 行の前後またはフォルダ末尾へのドロップ位置を求めます。
       function bindDropTarget(element, list, folderId) {
         element.addEventListener('dragover', (event) => {
@@ -403,7 +419,7 @@
                 row.getBoundingClientRect().top + row.offsetHeight / 2
                   ? 1
                   : 0)
-              : list.children.length;
+              : list.querySelectorAll('.sheet-row').length;
           const source = document.querySelector(
             '.sheet-row[data-sheet-id="' + sheetId + '"]',
           );
@@ -482,6 +498,7 @@
             const sheet = state.sheets.find((item) => item.id === id);
             if (sheet) list.append(createSheetItem(sheet));
           });
+          showEmptyList(list);
           bindDropTarget(list, list, folder.id);
           bindDropTarget(heading, list, folder.id);
 
@@ -516,6 +533,7 @@
           const sheet = state.sheets.find((item) => item.id === id);
           if (sheet) unassignedElement.append(createSheetItem(sheet));
         });
+        showEmptyList(unassignedElement);
         selectUnassigned.replaceChildren(new Option('シートを移動…', ''));
         state.sheets
           .filter((sheet) => !state.unassignedSheetIds.includes(sheet.id))
@@ -523,7 +541,7 @@
             selectUnassigned.add(new Option(sheet.name, String(sheet.id))),
           );
         status.setAttribute('role', 'status');
-        status.textContent = state.sheets.length ? '' : 'シートがありません。';
+        status.textContent = '';
         setBusy(false);
       }
 
@@ -554,9 +572,7 @@
               pendingRemoteState = undefined;
               if (!silent) {
                 status.setAttribute('role', 'status');
-                status.textContent = state.sheets.length
-                  ? ''
-                  : 'シートがありません。';
+                status.textContent = '';
               }
               return;
             }
