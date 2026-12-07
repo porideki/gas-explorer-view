@@ -210,45 +210,106 @@
       .sheet[aria-current='true'] {
         color: #444;
       }
-      /* フォルダとシートの色を小さな選択欄で編集します。 */
-      .color-control {
-        display: flex;
-        align-items: center;
-        gap: 2px;
+      .sheet:disabled {
+        pointer-events: none;
+      }
+      /* 右クリックとメニューボタンから、シートに近い色パレットを開きます。 */
+      .menu-trigger {
         flex: none;
-      }
-      .color-input {
-        width: 27px;
-        height: 27px;
-        min-width: 27px;
-        padding: 2px;
-        border: 1px solid var(--line);
-        border-radius: 5px;
-        background: #fff;
-        cursor: pointer;
-      }
-      .color-input::-webkit-color-swatch-wrapper {
-        padding: 0;
-      }
-      .color-input::-webkit-color-swatch {
-        border: 0;
-        border-radius: 2px;
-      }
-      .color-input[data-empty='true'] {
-        opacity: 0.55;
-      }
-      .clear-color {
-        min-width: 22px;
+        width: 25px;
+        min-width: 0;
+        max-width: 25px;
         height: 26px;
         margin: 0;
         padding: 0;
         border: 0;
+        border-radius: 4px;
         background: transparent;
         color: var(--ink);
-        font-size: 18px;
+        font-size: 20px;
+        line-height: 1;
       }
-      .clear-color[hidden] {
+      .menu-trigger:hover {
+        background: var(--surface);
+      }
+      .color-menu {
+        position: fixed;
+        z-index: 10;
+        width: 256px;
+        padding: 10px;
+        border: 1px solid #dadce0;
+        border-radius: 8px;
+        background: #fff;
+        box-shadow: 0 4px 14px rgba(60, 64, 67, 0.25);
+        color: #3c4043;
+        font-size: 13px;
+      }
+      .color-menu[hidden] {
         display: none;
+      }
+      .color-menu-title {
+        margin: 0 0 8px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 600;
+      }
+      .color-grid {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 4px;
+        margin-bottom: 8px;
+      }
+      .color-swatch {
+        width: 24px;
+        min-width: 0;
+        max-width: 24px;
+        height: 24px;
+        margin: 0;
+        padding: 0;
+        border: 1px solid #dadce0;
+        border-radius: 50%;
+        background: var(--swatch-color);
+      }
+      .color-swatch[aria-pressed='true'] {
+        outline: 2px solid #1a73e8;
+        outline-offset: 1px;
+      }
+      .color-menu-action {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        margin: 0;
+        min-height: 32px;
+        padding: 6px 8px;
+        border: 0;
+        border-radius: 4px;
+        background: #fff;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .color-menu-action:hover {
+        background: #f1f3f4;
+      }
+      .color-menu-action:disabled {
+        color: #9aa0a6;
+        background: #fff;
+      }
+      .custom-color-label {
+        position: relative;
+      }
+      .custom-color-label:focus-within {
+        outline: 2px solid #4285f4;
+        outline-offset: 2px;
+      }
+      .custom-color-input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
       }
       .remove-sheet {
         width: 26px;
@@ -343,6 +404,34 @@
         <ul id="unassigned" class="sheet-list"></ul>
       </section>
     </main>
+    <div
+      id="color-menu"
+      class="color-menu"
+      role="dialog"
+      aria-label="色を変更"
+      tabindex="-1"
+      hidden
+    >
+      <p id="color-menu-title" class="color-menu-title"></p>
+      <div
+        id="color-grid"
+        class="color-grid"
+        role="group"
+        aria-label="色の候補"
+      ></div>
+      <label class="color-menu-action custom-color-label">
+        カスタム色…
+        <input
+          id="custom-color"
+          class="custom-color-input"
+          type="color"
+          aria-label="カスタム色を選択"
+        />
+      </label>
+      <button id="reset-color" class="color-menu-action" type="button">
+        色をリセット
+      </button>
+    </div>
     <script>
       // 画面要素と通信状態を保持します。
       const foldersElement = document.getElementById('folders');
@@ -355,12 +444,60 @@
         document.getElementById('toggle-unassigned');
       const status = document.getElementById('status');
       const refreshButton = document.getElementById('refresh');
+      const colorMenu = document.getElementById('color-menu');
+      const colorMenuTitle = document.getElementById('color-menu-title');
+      const colorGrid = document.getElementById('color-grid');
+      const customColor = document.getElementById('custom-color');
+      const resetColor = document.getElementById('reset-color');
       const collapsedFolders = new Set();
       const refreshIntervalMs = 15000;
+      const paletteColors = [
+        '#000000',
+        '#434343',
+        '#666666',
+        '#999999',
+        '#b7b7b7',
+        '#cccccc',
+        '#d9d9d9',
+        '#ffffff',
+        '#ea9999',
+        '#f9cb9c',
+        '#ffe599',
+        '#b6d7a8',
+        '#a2c4c9',
+        '#a4c2f4',
+        '#b4a7d6',
+        '#d5a6bd',
+        '#e06666',
+        '#f6b26b',
+        '#ffd966',
+        '#93c47d',
+        '#76a5af',
+        '#6d9eeb',
+        '#8e7cc3',
+        '#c27ba0',
+        '#cc0000',
+        '#e69138',
+        '#f1c232',
+        '#6aa84f',
+        '#45818e',
+        '#3c78d8',
+        '#674ea7',
+        '#a64d79',
+        '#990000',
+        '#b45f06',
+        '#bf9000',
+        '#38761d',
+        '#134f5c',
+        '#1155cc',
+        '#351c75',
+        '#741b47',
+      ];
       let busy = false;
       let refreshInFlight = false;
       let operationVersion = 0;
       let pendingRemoteState;
+      let colorMenuTarget;
 
       // 通信中の重複操作を抑え、結果を読み上げ可能な領域に表示します。
       function setBusy(value) {
@@ -369,7 +506,7 @@
         createForm.querySelector('button').disabled = value;
         document
           .querySelectorAll(
-            '.sheet, .create-sheet button, .create-sheet input, .remove-sheet, .folder-add, .folder-remove, .color-input, .clear-color, #show-create-folder',
+            '.sheet, .create-sheet button, .create-sheet input, .remove-sheet, .folder-add, .folder-remove, .menu-trigger, #show-create-folder',
           )
           .forEach((control) => {
             control.disabled = value || control.dataset.hidden === 'true';
@@ -383,28 +520,62 @@
         setBusy(false);
       }
 
-      // 色の選択と解除を、フォルダまたはシートの保存操作に結び付けます。
-      function createColorControl(label, color, method, id) {
-        const control = document.createElement('span');
-        control.className = 'color-control';
-        const input = document.createElement('input');
-        input.type = 'color';
-        input.className = 'color-input';
-        input.value = color || '#ffffff';
-        input.dataset.empty = String(!color);
-        input.setAttribute('aria-label', label + ' の色を変更');
-        input.title = label + ' の色を変更';
-        input.addEventListener('change', () => mutate(method, id, input.value));
-        const clear = document.createElement('button');
-        clear.type = 'button';
-        clear.className = 'clear-color';
-        clear.textContent = '×';
-        clear.hidden = !color;
-        clear.setAttribute('aria-label', label + ' の色を解除');
-        clear.title = '色を解除';
-        clear.addEventListener('click', () => mutate(method, id, null));
-        control.append(input, clear);
-        return control;
+      // 表示中のメニューを閉じ、次回の更新で保留中の変更を反映できるようにします。
+      function closeColorMenu() {
+        colorMenu.hidden = true;
+        colorMenuTarget = undefined;
+      }
+
+      // 選択対象に応じた色パレットを作り、サイドバー内に収まる位置へ表示します。
+      function openColorMenu(method, id, label, color, x, y) {
+        if (busy) return;
+        colorMenuTarget = { method, id };
+        colorMenuTitle.textContent = label + ' の色を変更';
+        colorGrid.replaceChildren();
+        paletteColors.forEach((value) => {
+          const swatch = document.createElement('button');
+          swatch.type = 'button';
+          swatch.className = 'color-swatch';
+          swatch.style.setProperty('--swatch-color', value);
+          swatch.setAttribute('aria-label', value);
+          swatch.setAttribute(
+            'aria-pressed',
+            String(color?.toLowerCase() === value),
+          );
+          swatch.title = value;
+          swatch.addEventListener('click', () => mutate(method, id, value));
+          colorGrid.append(swatch);
+        });
+        customColor.value = color || '#ffffff';
+        resetColor.disabled = !color;
+        colorMenu.hidden = false;
+        colorMenu.style.left =
+          Math.max(
+            8,
+            Math.min(x, window.innerWidth - colorMenu.offsetWidth - 8),
+          ) + 'px';
+        colorMenu.style.top =
+          Math.max(
+            8,
+            Math.min(y, window.innerHeight - colorMenu.offsetHeight - 8),
+          ) + 'px';
+        colorMenu.focus();
+      }
+
+      // マウスとキーボードの両方から同じメニューを開けるボタンを作ります。
+      function createMenuTrigger(method, id, label, color) {
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'menu-trigger';
+        trigger.textContent = '⋮';
+        trigger.setAttribute('aria-label', label + ' の色メニュー');
+        trigger.setAttribute('aria-haspopup', 'dialog');
+        trigger.title = '色を変更';
+        trigger.addEventListener('click', () => {
+          const rect = trigger.getBoundingClientRect();
+          openColorMenu(method, id, label, color, rect.left, rect.bottom + 2);
+        });
+        return trigger;
       }
 
       // シート名をテキストとして描画し、選択時には該当シートへ移動します。
@@ -412,6 +583,17 @@
         const item = document.createElement('li');
         item.className = 'sheet-row';
         item.dataset.sheetId = String(sheet.id);
+        item.addEventListener('contextmenu', (event) => {
+          event.preventDefault();
+          openColorMenu(
+            'setExplorerSheetColor',
+            sheet.id,
+            'シート「' + sheet.name + '」',
+            sheet.color,
+            event.clientX,
+            event.clientY,
+          );
+        });
         if (sheet.color) {
           item.style.borderLeft = '4px solid ' + sheet.color;
           item.style.paddingLeft = '4px';
@@ -437,11 +619,11 @@
         item.append(
           handle,
           button,
-          createColorControl(
-            'シート「' + sheet.name + '」',
-            sheet.color,
+          createMenuTrigger(
             'setExplorerSheetColor',
             sheet.id,
+            'シート「' + sheet.name + '」',
+            sheet.color,
           ),
         );
         const remove = document.createElement('button');
@@ -511,6 +693,17 @@
           section.className = 'folder-section';
           const heading = document.createElement('div');
           heading.className = 'folder-heading';
+          heading.addEventListener('contextmenu', (event) => {
+            event.preventDefault();
+            openColorMenu(
+              'setExplorerFolderColor',
+              folder.id,
+              'フォルダ「' + folder.name + '」',
+              folder.color,
+              event.clientX,
+              event.clientY,
+            );
+          });
           if (folder.color)
             heading.style.borderLeft = '4px solid ' + folder.color;
           const toggle = document.createElement('button');
@@ -564,11 +757,11 @@
           heading.append(
             toggle,
             name,
-            createColorControl(
-              'フォルダ「' + folder.name + '」',
-              folder.color,
+            createMenuTrigger(
               'setExplorerFolderColor',
               folder.id,
+              'フォルダ「' + folder.name + '」',
+              folder.color,
             ),
             add,
             remove,
@@ -633,6 +826,7 @@
       // フォルダ構成の変更を GAS に送り、結果で一覧を更新します。
       function mutate(method, ...args) {
         if (busy) return;
+        closeColorMenu();
         operationVersion += 1;
         pendingRemoteState = undefined;
         status.textContent = '保存中…';
@@ -664,7 +858,7 @@
             if (
               silent &&
               (document.querySelector('.create-sheet:not([hidden])') ||
-                document.activeElement?.matches('.color-input'))
+                !colorMenu.hidden)
             ) {
               pendingRemoteState = state;
               return;
@@ -707,6 +901,28 @@
       });
       refreshButton.addEventListener('click', () => refresh());
 
+      // 色のカスタム選択とリセットを、現在開いている対象へ反映します。
+      customColor.addEventListener('change', () => {
+        if (colorMenuTarget)
+          mutate(colorMenuTarget.method, colorMenuTarget.id, customColor.value);
+      });
+      resetColor.addEventListener('click', () => {
+        if (colorMenuTarget)
+          mutate(colorMenuTarget.method, colorMenuTarget.id, null);
+      });
+
+      // メニュー外の操作または Escape で閉じ、他の場所の右クリックは通常どおりにします。
+      document.addEventListener('pointerdown', (event) => {
+        if (!colorMenu.hidden && !colorMenu.contains(event.target))
+          closeColorMenu();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !colorMenu.hidden) {
+          event.preventDefault();
+          closeColorMenu();
+        }
+      });
+
       // 未分類の一覧と見出しを、ドラッグしたシートの移動先にします。
       bindDropTarget(unassignedElement, unassignedElement, null);
       bindDropTarget(
@@ -736,7 +952,7 @@
             pendingRemoteState &&
             !busy &&
             !document.querySelector('.create-sheet:not([hidden])') &&
-            !document.activeElement?.matches('.color-input')
+            colorMenu.hidden
           )
             render(pendingRemoteState);
         }, 0);
