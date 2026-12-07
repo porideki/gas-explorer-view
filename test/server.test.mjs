@@ -132,3 +132,26 @@ test('フォルダ間の並べ替えと削除を保存する', () => {
   );
   assert.equal(getLockCount(), 0);
 });
+
+test('外部で削除されたシートを挟むフォルダでも表示順に並べ替える', () => {
+  const { context, sheets, properties } = createContext();
+
+  // フォルダの中央にあったシートだけを、Explorer 以外から削除します。
+  context.createExplorerFolder('分類');
+  [10, 20, 30].forEach((id) =>
+    context.addExplorerSheetToFolder('folder-1', id),
+  );
+  sheets.splice(1, 1);
+  assert.deepEqual(
+    Array.from(context.getExplorerState().folders[0].sheetIds),
+    [10, 30],
+  );
+
+  // 画面上の末尾へ移動した結果と保存した順序が一致することを確認します。
+  const moved = context.moveExplorerSheet(10, 'folder-1', 1);
+  assert.deepEqual(Array.from(moved.folders[0].sheetIds), [30, 10]);
+  assert.deepEqual(
+    JSON.parse(properties.get('explorerFolders'))[0].sheetIds,
+    [30, 10],
+  );
+});

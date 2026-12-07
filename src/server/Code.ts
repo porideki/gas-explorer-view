@@ -200,7 +200,8 @@ function moveExplorerSheet(
     if (!state.sheets.some((sheet) => sheet.id === sheetId)) {
       throw new Error('シートが見つかりません。');
     }
-    const folders = readExplorerFolders();
+    // 表示中の一覧と同じ配列を使い、削除済みシートを挿入位置に数えません。
+    const folders = state.folders;
     const target =
       folderId === null
         ? null
