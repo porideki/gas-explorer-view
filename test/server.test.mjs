@@ -8,9 +8,9 @@ function createContext() {
   // 保存先とシートをテストごとに初期化します。
   const properties = new Map();
   const sheets = [
-    { id: 10, name: '概要', hidden: false },
-    { id: 20, name: '非表示', hidden: true },
-    { id: 30, name: '明細', hidden: false },
+    { id: 10, name: '概要', hidden: false, color: null },
+    { id: 20, name: '非表示', hidden: true, color: null },
+    { id: 30, name: '明細', hidden: false, color: null },
   ];
   let active = sheets[0];
   let nextSheetId = 40;
@@ -20,8 +20,29 @@ function createContext() {
         getSheetId: () => sheet.id,
         getName: () => sheet.name,
         isSheetHidden: () => sheet.hidden,
+        getTabColorObject: () =>
+          sheet.color === null
+            ? null
+            : sheet.themeColor
+              ? {
+                  getColorType: () => 'THEME',
+                  asThemeColor: () => ({ getThemeColorType: () => 'ACCENT1' }),
+                }
+              : {
+                  getColorType: () => 'RGB',
+                  asRgbColor: () => ({ asHexString: () => sheet.color }),
+                },
+        setTabColorObject: (color) => {
+          sheet.color = color?.asRgbColor().asHexString() ?? null;
+          sheet.themeColor = false;
+        },
       })),
     getActiveSheet: () => ({ getSheetId: () => active.id }),
+    getSpreadsheetTheme: () => ({
+      getConcreteColor: () => ({
+        asRgbColor: () => ({ asHexString: () => '#654321' }),
+      }),
+    }),
     setActiveSheet: (sheet) => {
       active = sheets.find((item) => item.id === sheet.getSheetId());
     },
@@ -29,7 +50,7 @@ function createContext() {
       if (sheets.some((sheet) => sheet.name === name)) {
         throw new Error('同じ名前のシートが存在します。');
       }
-      const sheet = { id: nextSheetId++, name, hidden: false };
+      const sheet = { id: nextSheetId++, name, hidden: false, color: null };
       sheets.push(sheet);
       active = sheet;
       return { getSheetId: () => sheet.id };
@@ -46,7 +67,21 @@ function createContext() {
   // ドキュメントプロパティとロックの呼び出し結果を記録します。
   let lockCount = 0;
   const context = vm.createContext({
-    SpreadsheetApp: { getActiveSpreadsheet: () => spreadsheet },
+    SpreadsheetApp: {
+      getActiveSpreadsheet: () => spreadsheet,
+      ColorType: { RGB: 'RGB', THEME: 'THEME' },
+      newColor: () => ({
+        setRgbColor(color) {
+          this.color = color;
+          return this;
+        },
+        build() {
+          return {
+            asRgbColor: () => ({ asHexString: () => this.color }),
+          };
+        },
+      }),
+    },
     PropertiesService: {
       getDocumentProperties: () => ({
         getProperty: (key) => properties.get(key) ?? null,
@@ -199,4 +234,41 @@ test('外部で削除されたシートを挟むフォルダでも表示順に�
     JSON.parse(properties.get('explorerFolders'))[0].sheetIds,
     [30, 10],
   );
+});
+
+test('フォルダ色を保存し、シート色をタブと双方向に同期する', () => {
+  const { context, sheets, properties, getLockCount } = createContext();
+
+  // フォルダ色は保存設定から、シート色はタブの実体から読み取ります。
+  context.createExplorerFolder('分類');
+  assert.equal(
+    context.setExplorerFolderColor('folder-1', '#aBc123').folders[0].color,
+    '#aBc123',
+  );
+  assert.equal(
+    JSON.parse(properties.get('explorerFolders'))[0].color,
+    '#aBc123',
+  );
+  assert.equal(
+    context.setExplorerSheetColor(10, '#123456').sheets[0].color,
+    '#123456',
+  );
+  assert.equal(sheets[0].color, '#123456');
+  sheets[0].color = '#abcdef';
+  assert.equal(context.getExplorerState().sheets[0].color, '#abcdef');
+  sheets[0].themeColor = true;
+  assert.equal(context.getExplorerState().sheets[0].color, '#654321');
+
+  // 色の解除と無効な入力の拒否を確認します。
+  assert.equal(context.setExplorerSheetColor(10, null).sheets[0].color, null);
+  assert.equal(
+    context.setExplorerFolderColor('folder-1', null).folders[0].color,
+    null,
+  );
+  assert.throws(() => context.setExplorerSheetColor(10, 'red'), /色/);
+  assert.throws(
+    () => context.setExplorerFolderColor('missing', '#123456'),
+    /フォルダ/,
+  );
+  assert.equal(getLockCount(), 0);
 });

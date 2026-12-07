@@ -210,6 +210,46 @@
       .sheet[aria-current='true'] {
         color: #444;
       }
+      /* フォルダとシートの色を小さな選択欄で編集します。 */
+      .color-control {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        flex: none;
+      }
+      .color-input {
+        width: 27px;
+        height: 27px;
+        min-width: 27px;
+        padding: 2px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: #fff;
+        cursor: pointer;
+      }
+      .color-input::-webkit-color-swatch-wrapper {
+        padding: 0;
+      }
+      .color-input::-webkit-color-swatch {
+        border: 0;
+        border-radius: 2px;
+      }
+      .color-input[data-empty='true'] {
+        opacity: 0.55;
+      }
+      .clear-color {
+        min-width: 22px;
+        height: 26px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--ink);
+        font-size: 18px;
+      }
+      .clear-color[hidden] {
+        display: none;
+      }
       .remove-sheet {
         width: 26px;
         height: 26px;
@@ -329,7 +369,7 @@
         createForm.querySelector('button').disabled = value;
         document
           .querySelectorAll(
-            '.sheet, .create-sheet button, .create-sheet input, .remove-sheet, .folder-add, .folder-remove, #show-create-folder',
+            '.sheet, .create-sheet button, .create-sheet input, .remove-sheet, .folder-add, .folder-remove, .color-input, .clear-color, #show-create-folder',
           )
           .forEach((control) => {
             control.disabled = value || control.dataset.hidden === 'true';
@@ -343,11 +383,39 @@
         setBusy(false);
       }
 
+      // 色の選択と解除を、フォルダまたはシートの保存操作に結び付けます。
+      function createColorControl(label, color, method, id) {
+        const control = document.createElement('span');
+        control.className = 'color-control';
+        const input = document.createElement('input');
+        input.type = 'color';
+        input.className = 'color-input';
+        input.value = color || '#ffffff';
+        input.dataset.empty = String(!color);
+        input.setAttribute('aria-label', label + ' の色を変更');
+        input.title = label + ' の色を変更';
+        input.addEventListener('change', () => mutate(method, id, input.value));
+        const clear = document.createElement('button');
+        clear.type = 'button';
+        clear.className = 'clear-color';
+        clear.textContent = '×';
+        clear.hidden = !color;
+        clear.setAttribute('aria-label', label + ' の色を解除');
+        clear.title = '色を解除';
+        clear.addEventListener('click', () => mutate(method, id, null));
+        control.append(input, clear);
+        return control;
+      }
+
       // シート名をテキストとして描画し、選択時には該当シートへ移動します。
       function createSheetItem(sheet) {
         const item = document.createElement('li');
         item.className = 'sheet-row';
         item.dataset.sheetId = String(sheet.id);
+        if (sheet.color) {
+          item.style.borderLeft = '4px solid ' + sheet.color;
+          item.style.paddingLeft = '4px';
+        }
         const handle = document.createElement('span');
         handle.className = 'drag-handle';
         handle.draggable = true;
@@ -366,7 +434,16 @@
         if (sheet.id === currentState.activeSheetId)
           button.setAttribute('aria-current', 'true');
         button.addEventListener('click', () => activate(sheet.id));
-        item.append(handle, button);
+        item.append(
+          handle,
+          button,
+          createColorControl(
+            'シート「' + sheet.name + '」',
+            sheet.color,
+            'setExplorerSheetColor',
+            sheet.id,
+          ),
+        );
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'remove-sheet';
@@ -434,6 +511,8 @@
           section.className = 'folder-section';
           const heading = document.createElement('div');
           heading.className = 'folder-heading';
+          if (folder.color)
+            heading.style.borderLeft = '4px solid ' + folder.color;
           const toggle = document.createElement('button');
           const list = document.createElement('ul');
           const collapsed = collapsedFolders.has(folder.id);
@@ -482,7 +561,18 @@
             )
               mutate('deleteExplorerFolder', folder.id);
           });
-          heading.append(toggle, name, add, remove);
+          heading.append(
+            toggle,
+            name,
+            createColorControl(
+              'フォルダ「' + folder.name + '」',
+              folder.color,
+              'setExplorerFolderColor',
+              folder.id,
+            ),
+            add,
+            remove,
+          );
           section.append(heading, list);
           folder.sheetIds.forEach((id) => {
             const sheet = state.sheets.find((item) => item.id === id);
@@ -573,7 +663,8 @@
             }
             if (
               silent &&
-              document.querySelector('.create-sheet:not([hidden])')
+              (document.querySelector('.create-sheet:not([hidden])') ||
+                document.activeElement?.matches('.color-input'))
             ) {
               pendingRemoteState = state;
               return;
@@ -644,7 +735,8 @@
           if (
             pendingRemoteState &&
             !busy &&
-            !document.querySelector('.create-sheet:not([hidden])')
+            !document.querySelector('.create-sheet:not([hidden])') &&
+            !document.activeElement?.matches('.color-input')
           )
             render(pendingRemoteState);
         }, 0);
