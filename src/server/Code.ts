@@ -79,34 +79,15 @@ function writeUnassignedOrder(sheetIds: number[]): void {
   properties.setProperty(EXPLORER_UNASSIGNED_KEY, JSON.stringify(sheetIds));
 }
 
-/** シートのタブ色を、色選択欄で扱える RGB 文字列へ変換します。 */
-function getExplorerTabColor(
-  sheet: GoogleAppsScript.Spreadsheet.Sheet,
-  spreadsheet: GoogleAppsScript.Spreadsheet.Spreadsheet,
-): string | null {
-  // タブ色がテーマ色の場合は、現在のテーマに対応する実際の色を取得します。
-  const color = sheet.getTabColorObject();
-  if (!color) return null;
-  if (color.getColorType() === SpreadsheetApp.ColorType.THEME) {
-    const theme = spreadsheet.getSpreadsheetTheme();
-    if (!theme) return null;
-    return theme
-      .getConcreteColor(color.asThemeColor().getThemeColorType())
-      .asRgbColor()
-      .asHexString();
-  }
-  return color.asRgbColor().asHexString();
-}
-
 /** サイドバーに表示するシート一覧とフォルダ構成を返します。 */
 function getExplorerState(): ExplorerState {
-  // アクティブなスプレッドシートから、タブ順のシート情報を取得します。
+  // タブ色は CSS 文字列で取得し、テーマ色の RGB 型変換による例外を避けます。
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   const sheets = spreadsheet.getSheets().map((sheet) => ({
     id: sheet.getSheetId(),
     name: sheet.getName(),
     hidden: sheet.isSheetHidden(),
-    color: getExplorerTabColor(sheet, spreadsheet),
+    color: sheet.getTabColor(),
   }));
   const sheetIds = new Set(sheets.map((sheet) => sheet.id));
 

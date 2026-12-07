@@ -20,29 +20,16 @@ function createContext() {
         getSheetId: () => sheet.id,
         getName: () => sheet.name,
         isSheetHidden: () => sheet.hidden,
-        getTabColorObject: () =>
-          sheet.color === null
-            ? null
-            : sheet.themeColor
-              ? {
-                  getColorType: () => 'THEME',
-                  asThemeColor: () => ({ getThemeColorType: () => 'ACCENT1' }),
-                }
-              : {
-                  getColorType: () => 'RGB',
-                  asRgbColor: () => ({ asHexString: () => sheet.color }),
-                },
+        getTabColor: () => (sheet.themeColor ? '#654321' : sheet.color),
+        getTabColorObject: () => {
+          throw new Error('オブジェクトのタイプが「RgbColor」ではありません。');
+        },
         setTabColorObject: (color) => {
           sheet.color = color?.asRgbColor().asHexString() ?? null;
           sheet.themeColor = false;
         },
       })),
     getActiveSheet: () => ({ getSheetId: () => active.id }),
-    getSpreadsheetTheme: () => ({
-      getConcreteColor: () => ({
-        asRgbColor: () => ({ asHexString: () => '#654321' }),
-      }),
-    }),
     setActiveSheet: (sheet) => {
       active = sheets.find((item) => item.id === sheet.getSheetId());
     },
@@ -69,7 +56,6 @@ function createContext() {
   const context = vm.createContext({
     SpreadsheetApp: {
       getActiveSpreadsheet: () => spreadsheet,
-      ColorType: { RGB: 'RGB', THEME: 'THEME' },
       newColor: () => ({
         setRgbColor(color) {
           this.color = color;
