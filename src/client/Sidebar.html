@@ -218,14 +218,6 @@
         color: inherit;
         font-size: 23px;
       }
-      .move-sheet {
-        display: block;
-        width: calc(100% - 12px);
-        margin: 5px 0 5px 12px;
-      }
-      .move-sheet[hidden] {
-        display: none;
-      }
       .create-sheet {
         display: flex;
         gap: 6px;
@@ -307,23 +299,8 @@
             <span class="chevron"></span>
           </button>
           <span class="folder-name">未分類</span>
-          <button
-            id="add-unassigned"
-            class="icon-button"
-            type="button"
-            aria-label="未分類へシートを移動"
-            title="未分類へシートを移動"
-          >
-            +
-          </button>
         </div>
         <ul id="unassigned" class="sheet-list"></ul>
-        <select
-          id="select-unassigned"
-          class="move-sheet"
-          aria-label="未分類へ移動するシート"
-          hidden
-        ></select>
       </section>
     </main>
     <script>
@@ -336,8 +313,6 @@
         document.getElementById('show-create-folder');
       const toggleUnassignedButton =
         document.getElementById('toggle-unassigned');
-      const addUnassignedButton = document.getElementById('add-unassigned');
-      const selectUnassigned = document.getElementById('select-unassigned');
       const status = document.getElementById('status');
       const refreshButton = document.getElementById('refresh');
       const collapsedFolders = new Set();
@@ -354,7 +329,7 @@
         createForm.querySelector('button').disabled = value;
         document
           .querySelectorAll(
-            '.sheet, .move-sheet, .create-sheet button, .create-sheet input, .remove-sheet, .folder-add, .folder-remove, #add-unassigned, #show-create-folder',
+            '.sheet, .create-sheet button, .create-sheet input, .remove-sheet, .folder-add, .folder-remove, #show-create-folder',
           )
           .forEach((control) => {
             control.disabled = value || control.dataset.hidden === 'true';
@@ -489,8 +464,8 @@
           add.type = 'button';
           add.className = 'icon-button folder-add';
           add.textContent = '+';
-          add.setAttribute('aria-label', folder.name + ' にシートを追加');
-          add.title = 'シートを追加';
+          add.setAttribute('aria-label', folder.name + ' に新しいシートを作成');
+          add.title = '新しいシートを作成';
           const remove = document.createElement('button');
           remove.type = 'button';
           remove.className = 'icon-button plain-button folder-remove';
@@ -517,32 +492,7 @@
           bindDropTarget(list, list, folder.id);
           bindDropTarget(heading, list, folder.id);
 
-          // 新規作成と既存シートの移動を同じ追加メニューから選べるようにします。
-          const select = document.createElement('select');
-          select.className = 'move-sheet';
-          select.hidden = true;
-          select.setAttribute('aria-label', folder.name + ' に追加するシート');
-          const placeholder = new Option('シートを追加…', '');
-          select.add(placeholder);
-          select.add(new Option('新しいシートを作成…', '__create__'));
-          state.sheets
-            .filter((sheet) => !folder.sheetIds.includes(sheet.id))
-            .forEach((sheet) => {
-              select.add(new Option(sheet.name, String(sheet.id)));
-            });
-          select.addEventListener('change', () => {
-            if (select.value === '__create__') {
-              select.hidden = true;
-              createSheetForm.hidden = false;
-              sheetName.focus();
-            } else if (select.value) {
-              mutate(
-                'addExplorerSheetToFolder',
-                folder.id,
-                Number(select.value),
-              );
-            }
-          });
+          // フォルダの追加ボタンから、新しいシートの名前を入力します。
           const createSheetForm = document.createElement('form');
           createSheetForm.className = 'create-sheet';
           createSheetForm.hidden = true;
@@ -564,9 +514,7 @@
           cancelSheet.addEventListener('click', () => {
             createSheetForm.hidden = true;
             sheetName.value = '';
-            select.value = '';
-            select.hidden = false;
-            select.focus();
+            add.focus();
           });
           createSheetForm.addEventListener('submit', (event) => {
             event.preventDefault();
@@ -575,18 +523,11 @@
           });
           createSheetForm.append(sheetName, submitSheet, cancelSheet);
           add.addEventListener('click', () => {
-            if (!createSheetForm.hidden) {
-              createSheetForm.hidden = true;
-              sheetName.value = '';
-              select.value = '';
-              select.hidden = false;
-              select.focus();
-              return;
-            }
-            select.hidden = !select.hidden;
-            if (!select.hidden) select.focus();
+            createSheetForm.hidden = !createSheetForm.hidden;
+            if (createSheetForm.hidden) sheetName.value = '';
+            else sheetName.focus();
           });
-          section.append(select, createSheetForm);
+          section.append(createSheetForm);
           foldersElement.append(section);
         });
         state.unassignedSheetIds.forEach((id) => {
@@ -594,12 +535,6 @@
           if (sheet) unassignedElement.append(createSheetItem(sheet));
         });
         showEmptyList(unassignedElement);
-        selectUnassigned.replaceChildren(new Option('シートを移動…', ''));
-        state.sheets
-          .filter((sheet) => !state.unassignedSheetIds.includes(sheet.id))
-          .forEach((sheet) =>
-            selectUnassigned.add(new Option(sheet.name, String(sheet.id))),
-          );
         status.setAttribute('role', 'status');
         status.textContent = '';
         setBusy(false);
@@ -638,9 +573,7 @@
             }
             if (
               silent &&
-              document.activeElement?.matches(
-                '.move-sheet, .create-sheet input',
-              )
+              document.querySelector('.create-sheet:not([hidden])')
             ) {
               pendingRemoteState = state;
               return;
@@ -683,20 +616,7 @@
       });
       refreshButton.addEventListener('click', () => refresh());
 
-      // 未分類への移動も、フォルダと同じ選択操作で行えます。
-      addUnassignedButton.addEventListener('click', () => {
-        selectUnassigned.hidden = !selectUnassigned.hidden;
-        if (!selectUnassigned.hidden) selectUnassigned.focus();
-      });
-      selectUnassigned.addEventListener('change', () => {
-        if (selectUnassigned.value)
-          mutate(
-            'moveExplorerSheet',
-            Number(selectUnassigned.value),
-            null,
-            Number.MAX_SAFE_INTEGER,
-          );
-      });
+      // 未分類の一覧と見出しを、ドラッグしたシートの移動先にします。
       bindDropTarget(unassignedElement, unassignedElement, null);
       bindDropTarget(
         document.querySelector('#unassigned-section .folder-heading'),
@@ -718,13 +638,13 @@
         );
       });
 
-      // シート選択中に届いた変更は、選択操作を終えてから反映します。
+      // 新規シート名の入力中に届いた変更は、入力を閉じてから反映します。
       document.addEventListener('focusout', () => {
         setTimeout(() => {
           if (
             pendingRemoteState &&
             !busy &&
-            !document.activeElement?.matches('.move-sheet, .create-sheet input')
+            !document.querySelector('.create-sheet:not([hidden])')
           )
             render(pendingRemoteState);
         }, 0);
