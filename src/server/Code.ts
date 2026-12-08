@@ -15,8 +15,18 @@ function showExplorer(): void {
   SpreadsheetApp.getUi().showSidebar(html);
 }
 
-type ExplorerFolder = { id: string; name: string; sheetIds: number[] };
-type ExplorerSheet = { id: number; name: string; hidden: boolean };
+type ExplorerFolder = {
+  id: string;
+  name: string;
+  sheetIds: number[];
+  color?: string | null;
+};
+type ExplorerSheet = {
+  id: number;
+  name: string;
+  hidden: boolean;
+  color: string | null;
+};
 type ExplorerState = {
   folders: ExplorerFolder[];
   sheets: ExplorerSheet[];
@@ -71,12 +81,13 @@ function writeUnassignedOrder(sheetIds: number[]): void {
 
 /** サイドバーに表示するシート一覧とフォルダ構成を返します。 */
 function getExplorerState(): ExplorerState {
-  // アクティブなスプレッドシートから、タブ順のシート情報を取得します。
+  // タブ色は CSS 文字列で取得し、テーマ色の RGB 型変換による例外を避けます。
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   const sheets = spreadsheet.getSheets().map((sheet) => ({
     id: sheet.getSheetId(),
     name: sheet.getName(),
     hidden: sheet.isSheetHidden(),
+    color: sheet.getTabColor(),
   }));
   const sheetIds = new Set(sheets.map((sheet) => sheet.id));
 
@@ -118,6 +129,50 @@ function createExplorerFolder(name: string): ExplorerState {
   } finally {
     lock.releaseLock();
   }
+  return getExplorerState();
+}
+
+/** フォルダの彩色を保存し、全利用者に共有します。 */
+function setExplorerFolderColor(
+  folderId: string,
+  color: string | null,
+): ExplorerState {
+  // 色を検証し、他の分類操作と同じロック内で保存します。
+  if (color !== null && !/^#[0-9a-fA-F]{6}$/.test(color)) {
+    throw new Error('色は #RRGGBB 形式で指定してください。');
+  }
+  const lock = LockService.getDocumentLock();
+  lock.waitLock(10000);
+  try {
+    const folders = readExplorerFolders();
+    const folder = folders.find((item) => item.id === folderId);
+    if (!folder) throw new Error('フォルダが見つかりません。');
+    folder.color = color;
+    writeExplorerFolders(folders);
+  } finally {
+    lock.releaseLock();
+  }
+  return getExplorerState();
+}
+
+/** シートのタブ色を更新し、サイドバーへ最新状態を返します。 */
+function setExplorerSheetColor(
+  sheetId: number,
+  color: string | null,
+): ExplorerState {
+  // 色とシート ID を検証してから、タブの実体へ反映します。
+  if (color !== null && !/^#[0-9a-fA-F]{6}$/.test(color)) {
+    throw new Error('色は #RRGGBB 形式で指定してください。');
+  }
+  const sheet = SpreadsheetApp.getActiveSpreadsheet()
+    .getSheets()
+    .find((item) => item.getSheetId() === sheetId);
+  if (!sheet) throw new Error('シートが見つかりません。');
+  sheet.setTabColorObject(
+    color === null
+      ? null
+      : SpreadsheetApp.newColor().setRgbColor(color).build(),
+  );
   return getExplorerState();
 }
 
