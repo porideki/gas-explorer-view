@@ -1,0 +1,172 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import vm from 'node:vm';
+
+/** サイドバーのメニュー操作を、最小限の画面と GAS 通信で実行します。 */
+function createMenuContext() {
+  // メニューのイベント、現在のフォーカス、再描画後のボタンを記録します。
+  const events = new Map();
+  const body = {};
+  const menuItem = { isConnected: true };
+  let trigger;
+  let focusedCount = 0;
+  const timeouts = [];
+  const document = {
+    body,
+    activeElement: menuItem,
+    getElementById(id) {
+      return elements.get(id);
+    },
+    querySelector(selector) {
+      if (selector === '.create-sheet:not([hidden])') return null;
+      return { addEventListener() {} };
+    },
+    querySelectorAll(selector) {
+      return selector === '.menu-trigger' && trigger ? [trigger] : [];
+    },
+    addEventListener(name, handler) {
+      events.set(name, handler);
+    },
+  };
+  const createTrigger = () => ({
+    dataset: { itemKind: 'sheet', itemId: '10' },
+    focus() {
+      focusedCount += 1;
+      document.activeElement = this;
+    },
+  });
+  trigger = createTrigger();
+  const menu = {
+    hidden: false,
+    contains(element) {
+      return element === menuItem;
+    },
+  };
+  const elements = new Map([
+    ['context-menu', menu],
+    ['create-folder', { addEventListener() {}, querySelector: () => ({}) }],
+    [
+      'refresh',
+      {
+        addEventListener() {},
+        focus() {
+          focusedCount += 1;
+          document.activeElement = this;
+        },
+      },
+    ],
+  ]);
+  const generic = () => ({ addEventListener() {} });
+  const originalGet = document.getElementById;
+  document.getElementById = (id) => originalGet(id) ?? generic();
+  const runner = {
+    withSuccessHandler(handler) {
+      this.success = handler;
+      return this;
+    },
+    withFailureHandler() {
+      return this;
+    },
+    getExplorerState() {},
+    setExplorerSheetColor() {
+      trigger = createTrigger();
+      this.success({ version: 3 });
+    },
+  };
+
+  // 実際の画面スクリプトを読み込み、描画だけを検証用の記録に置き換えます。
+  const html = readFileSync(
+    new URL('../src/client/Sidebar.html', import.meta.url),
+    'utf8',
+  );
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+  assert.ok(script, 'サイドバーのスクリプトが見つかりません。');
+  const context = vm.createContext({
+    document,
+    window: { addEventListener() {} },
+    google: { script: { run: runner } },
+    setInterval() {},
+    setTimeout(callback) {
+      timeouts.push(callback);
+    },
+  });
+  vm.runInContext(script, context);
+  vm.runInContext(
+    'render = (state) => { globalThis.renderedState = state; pendingRemoteState = undefined; }',
+    context,
+  );
+  vm.runInContext(
+    "menuTarget = { kind: 'sheet', id: 10 }; pendingRemoteState = { version: 2 }",
+    context,
+  );
+  return {
+    context,
+    document,
+    events,
+    menu,
+    timeouts,
+    getFocusedCount: () => focusedCount,
+    getTrigger: () => trigger,
+    getRefreshButton: () => elements.get('refresh'),
+    removeTrigger: () => {
+      trigger = null;
+    },
+  };
+}
+
+test('Escape でメニューを閉じると保留状態を反映してフォーカスを戻す', () => {
+  const { context, document, events, menu, getFocusedCount, getTrigger } =
+    createMenuContext();
+
+  // フォーカス移動を伴わない Escape でも保留状態を直ちに描画します。
+  let prevented = false;
+  events.get('keydown')({
+    key: 'Escape',
+    preventDefault() {
+      prevented = true;
+    },
+  });
+  assert.equal(prevented, true);
+  assert.equal(menu.hidden, true);
+  assert.equal(context.renderedState.version, 2);
+  assert.equal(document.activeElement, getTrigger());
+  assert.equal(getFocusedCount(), 1);
+});
+
+test('色の保存後は再描画された対象のメニューボタンへ戻す', () => {
+  const { context, document, getFocusedCount, getTrigger } =
+    createMenuContext();
+
+  // 保存結果で古いボタンが置き換わっても、同じシートの新しいボタンを探します。
+  context.mutate('setExplorerSheetColor', 10, '#123456');
+  assert.equal(context.renderedState.version, 3);
+  assert.equal(document.activeElement, getTrigger());
+  assert.equal(getFocusedCount(), 1);
+});
+
+test('メニュー外のクリック後に保留状態を反映し、クリック先のフォーカスを保つ', () => {
+  const { context, document, events, menu, timeouts, getFocusedCount } =
+    createMenuContext();
+
+  // クリック処理が終わってから保留状態を描画し、フォーカスは奪いません。
+  const clicked = { isConnected: true };
+  events.get('pointerdown')({ target: clicked });
+  assert.equal(menu.hidden, true);
+  assert.equal(context.renderedState, undefined);
+  document.activeElement = clicked;
+  timeouts.shift()();
+  assert.equal(context.renderedState.version, 2);
+  assert.equal(document.activeElement, clicked);
+  assert.equal(getFocusedCount(), 0);
+});
+
+test('対象が外部で削除されても表示中のボタンへフォーカスを戻す', () => {
+  const { document, events, removeTrigger, getRefreshButton } =
+    createMenuContext();
+
+  // 保留状態の描画で対象が消えた場合、更新ボタンへ移動します。
+  removeTrigger();
+  events.get('keydown')({ key: 'Escape', preventDefault() {} });
+  assert.equal(document.activeElement, getRefreshButton());
+});

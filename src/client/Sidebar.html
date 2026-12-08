@@ -694,10 +694,45 @@
         setBusy(false);
       }
 
-      // メニューを閉じ、次回の更新で保留中の変更を反映できるようにします。
+      // メニューを閉じ、元の操作対象を返します。
       function closeContextMenu() {
+        const target = menuTarget;
         contextMenu.hidden = true;
         menuTarget = undefined;
+        return target;
+      }
+
+      // 再描画後も同じ対象のメニューボタンへフォーカスを戻します。
+      function focusMenuTrigger(target) {
+        if (!target) return;
+        const active = document.activeElement;
+        if (
+          active &&
+          active !== document.body &&
+          !contextMenu.contains(active) &&
+          active.isConnected
+        )
+          return;
+        const trigger = Array.from(
+          document.querySelectorAll('.menu-trigger'),
+        ).find(
+          (item) =>
+            item.dataset.itemKind === target.kind &&
+            item.dataset.itemId === String(target.id),
+        );
+        if (trigger) trigger.focus();
+        else refreshButton.focus();
+      }
+
+      // 入力やメニュー操作を終えたら、保留した最新状態を反映します。
+      function applyPendingRemoteState() {
+        if (
+          pendingRemoteState &&
+          !busy &&
+          contextMenu.hidden &&
+          !document.querySelector('.create-sheet:not([hidden])')
+        )
+          render(pendingRemoteState);
       }
 
       // メニューの内容が切り替わっても、サイドバー内に収まる位置を保ちます。
@@ -782,6 +817,8 @@
         const trigger = document.createElement('button');
         trigger.type = 'button';
         trigger.className = 'menu-trigger';
+        trigger.dataset.itemKind = kind;
+        trigger.dataset.itemId = String(id);
         trigger.textContent = '⋮';
         trigger.setAttribute('aria-label', label + ' の操作メニュー');
         trigger.setAttribute('aria-haspopup', 'dialog');
@@ -896,7 +933,7 @@
 
       // フォルダと未分類の一覧を、保存した所属と現在のシート情報から描画します。
       function render(state) {
-        closeContextMenu();
+        const returnTarget = closeContextMenu();
         pendingRemoteState = undefined;
         currentState = state;
         foldersElement.replaceChildren();
@@ -1033,19 +1070,26 @@
         status.setAttribute('role', 'status');
         status.textContent = '';
         setBusy(false);
+        focusMenuTrigger(returnTarget);
       }
 
       // フォルダ構成の変更を GAS に送り、結果で一覧を更新します。
       function mutate(method, ...args) {
         if (busy) return;
-        closeContextMenu();
+        const returnTarget = closeContextMenu();
         operationVersion += 1;
         pendingRemoteState = undefined;
         status.textContent = '保存中…';
         setBusy(true);
         google.script.run
-          .withSuccessHandler(render)
-          .withFailureHandler(showError)
+          .withSuccessHandler((state) => {
+            render(state);
+            focusMenuTrigger(returnTarget);
+          })
+          .withFailureHandler((error) => {
+            showError(error);
+            focusMenuTrigger(returnTarget);
+          })
           [method](...args);
       }
 
@@ -1133,13 +1177,17 @@
 
       // メニュー外の操作または Escape で閉じ、他の場所の右クリックは通常どおりにします。
       document.addEventListener('pointerdown', (event) => {
-        if (!contextMenu.hidden && !contextMenu.contains(event.target))
+        if (!contextMenu.hidden && !contextMenu.contains(event.target)) {
           closeContextMenu();
+          setTimeout(applyPendingRemoteState, 0);
+        }
       });
       document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && !contextMenu.hidden) {
           event.preventDefault();
-          closeContextMenu();
+          const returnTarget = closeContextMenu();
+          applyPendingRemoteState();
+          focusMenuTrigger(returnTarget);
         }
       });
 
@@ -1167,15 +1215,7 @@
 
       // 新規シート名の入力中に届いた変更は、入力を閉じてから反映します。
       document.addEventListener('focusout', () => {
-        setTimeout(() => {
-          if (
-            pendingRemoteState &&
-            !busy &&
-            !document.querySelector('.create-sheet:not([hidden])') &&
-            contextMenu.hidden
-          )
-            render(pendingRemoteState);
-        }, 0);
+        setTimeout(applyPendingRemoteState, 0);
       });
 
       // 表示中のサイドバーを定期更新し、戻ってきた際にも即時に確認します。
