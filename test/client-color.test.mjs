@@ -36,7 +36,7 @@ function loadSidebarColors() {
   return context;
 }
 
-test('任意のフォルダ色から、文字と輪郭が読める表示色を作る', () => {
+test('フォルダとシートに共通する、読みやすい表示色を作る', () => {
   const colors = loadSidebarColors();
 
   // 明暗と色相を網羅する色で、通常時とホバー時の対比を確認します。
@@ -49,7 +49,7 @@ test('任意のフォルダ色から、文字と輪郭が読める表示色を�
           [red, green, blue]
             .map((value) => value.toString(16).padStart(2, '0'))
             .join('');
-        const display = colors.getFolderDisplayColors(saved);
+        const display = colors.getItemDisplayColors(saved);
         for (const surface of [display.fill, display.hover]) {
           assert.ok(
             colors.getContrastRatio('#3c4043', surface) >= 4.5,
@@ -67,7 +67,24 @@ test('任意のフォルダ色から、文字と輪郭が読める表示色を�
   }
 
   // 濃色は輪郭に元の指定色を保ち、淡色だけを調整します。
-  assert.equal(colors.getFolderDisplayColors('#1a237e').outline, '#1a237e');
-  assert.notEqual(colors.getFolderDisplayColors('#ffeb3b').outline, '#ffeb3b');
+  assert.equal(colors.getItemDisplayColors('#1a237e').outline, '#1a237e');
+  assert.notEqual(colors.getItemDisplayColors('#ffeb3b').outline, '#ffeb3b');
   assert.equal(colors.getContrastRatio('#000000', '#ffffff'), 21);
+});
+
+test('フォルダ見出しとシート行に同じ表示用の色を設定する', () => {
+  const colors = loadSidebarColors();
+
+  // 保存色から作った Fill・ホバー色・輪郭色を共通の変数へ反映します。
+  const properties = new Map();
+  const element = {
+    dataset: {},
+    style: { setProperty: (name, value) => properties.set(name, value) },
+  };
+  colors.applyItemColors(element, '#ffeb3b');
+  const display = colors.getItemDisplayColors('#ffeb3b');
+  assert.equal(element.dataset.colored, 'true');
+  assert.equal(properties.get('--item-fill'), display.fill);
+  assert.equal(properties.get('--item-hover'), display.hover);
+  assert.equal(properties.get('--item-outline'), display.outline);
 });

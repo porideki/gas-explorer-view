@@ -135,12 +135,12 @@
       }
       .folder-heading[data-colored='true'] {
         border-width: 2px;
-        border-color: var(--folder-outline);
-        background: var(--folder-fill);
+        border-color: var(--item-outline);
+        background: var(--item-fill);
         color: #3c4043;
       }
       .folder-heading[data-colored='true']:hover {
-        background: var(--folder-hover);
+        background: var(--item-hover);
       }
       .folder-heading[data-colored='true'] .icon-button {
         background: transparent;
@@ -190,6 +190,29 @@
         align-items: center;
         min-height: 27px;
         gap: 6px;
+      }
+      .sheet-row[data-colored='true'] {
+        padding-left: 4px;
+        border-left: 4px solid var(--item-outline);
+        background: var(--item-fill);
+        color: #3c4043;
+      }
+      .sheet-row[data-colored='true']:hover {
+        background: var(--item-hover);
+      }
+      .sheet-row[data-colored='true'] .menu-trigger {
+        color: inherit;
+      }
+      .sheet-row[data-colored='true'] .menu-trigger:hover {
+        background: rgba(60, 64, 67, 0.09);
+      }
+      .sheet-row[data-colored='true'] .drag-handle {
+        background-image: radial-gradient(
+          circle,
+          #3c4043 2px,
+          transparent 2.5px
+        );
+        opacity: 1;
       }
       .empty-message {
         display: flex;
@@ -615,8 +638,8 @@
         );
       }
 
-      /** 保存した任意色から、読みやすいフォルダ見出しの表示色を作ります。 */
-      function getFolderDisplayColors(color) {
+      /** 保存した任意色から、読みやすい見出しと行の表示色を作ります。 */
+      function getItemDisplayColors(color) {
         // 淡い背景とホバー背景を作り、輪郭には元の色を優先します。
         const fill = mixHexColors(color, '#ffffff', 0.85);
         const hover = mixHexColors(color, '#ffffff', 0.8);
@@ -637,6 +660,17 @@
         }
         const outline = mixHexColors(color, '#000000', upper);
         return { fill, hover, outline: visible(outline) ? outline : '#000000' };
+      }
+
+      /** フォルダ見出しとシート行に、共通の表示用配色を適用します。 */
+      function applyItemColors(element, color) {
+        // 保存値を検証し、元の色を変えずに表示用の CSS 変数を設定します。
+        if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) return;
+        const colors = getItemDisplayColors(color);
+        element.dataset.colored = 'true';
+        element.style.setProperty('--item-fill', colors.fill);
+        element.style.setProperty('--item-hover', colors.hover);
+        element.style.setProperty('--item-outline', colors.outline);
       }
 
       // 通信中の重複操作を抑え、結果を読み上げ可能な領域に表示します。
@@ -764,6 +798,7 @@
         const item = document.createElement('li');
         item.className = 'sheet-row';
         item.dataset.sheetId = String(sheet.id);
+        applyItemColors(item, sheet.color);
         item.addEventListener('contextmenu', (event) => {
           event.preventDefault();
           openContextMenu(
@@ -775,10 +810,6 @@
             event.clientY,
           );
         });
-        if (sheet.color) {
-          item.style.borderLeft = '4px solid ' + sheet.color;
-          item.style.paddingLeft = '4px';
-        }
         const handle = document.createElement('span');
         handle.className = 'drag-handle';
         handle.draggable = true;
@@ -886,16 +917,7 @@
               event.clientY,
             );
           });
-          if (
-            typeof folder.color === 'string' &&
-            /^#[0-9a-f]{6}$/i.test(folder.color)
-          ) {
-            const colors = getFolderDisplayColors(folder.color);
-            heading.dataset.colored = 'true';
-            heading.style.setProperty('--folder-fill', colors.fill);
-            heading.style.setProperty('--folder-hover', colors.hover);
-            heading.style.setProperty('--folder-outline', colors.outline);
-          }
+          applyItemColors(heading, folder.color);
           const toggle = document.createElement('button');
           const list = document.createElement('ul');
           const collapsed = collapsedFolders.has(folder.id);
