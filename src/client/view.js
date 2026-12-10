@@ -51,13 +51,15 @@ function render(state) {
     const add = document.createElement('button');
     add.type = 'button';
     add.className = 'icon-button folder-add';
-    add.textContent = '+';
+    add.innerHTML =
+      '<svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>';
     add.setAttribute('aria-label', folder.name + ' に新しいシートを作成');
     add.title = '新しいシートを作成';
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'icon-button plain-button folder-remove';
-    remove.textContent = '×';
+    remove.innerHTML =
+      '<svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>';
     remove.setAttribute('aria-label', folder.name + ' を削除');
     remove.title = 'フォルダを削除';
     remove.addEventListener('click', () => {

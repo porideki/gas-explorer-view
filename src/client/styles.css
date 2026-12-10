@@ -81,6 +81,21 @@ h1 {
   height: 23px;
   fill: currentColor;
 }
+/* 追加・削除の線画を文字のベースラインに依存させず中央に置きます。 */
+.icon-button .action-icon,
+.remove-sheet .action-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.toolbar .action-icon {
+  width: 20px;
+  height: 20px;
+}
 #create-folder {
   display: flex;
   gap: 6px;
@@ -368,6 +383,8 @@ h1 {
 }
 /* シート削除ボタンに共通CSSの最小幅や余白を残さず、行末を揃えます。 */
 .remove-sheet {
+  display: inline-grid;
+  place-items: center;
   flex: 0 0 24px;
   width: 24px;
   min-width: 24px;

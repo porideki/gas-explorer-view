@@ -46,7 +46,8 @@ function createSheetItem(sheet) {
   const remove = document.createElement('button');
   remove.type = 'button';
   remove.className = 'remove-sheet';
-  remove.textContent = '×';
+  remove.innerHTML =
+    '<svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>';
   remove.setAttribute('aria-label', sheet.name + ' を削除');
   remove.title = 'シートを削除';
   remove.addEventListener('click', () => {
