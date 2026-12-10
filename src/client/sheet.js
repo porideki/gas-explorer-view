@@ -17,6 +17,9 @@ function createSheetItem(sheet) {
   });
   const handle = document.createElement('span');
   handle.className = 'drag-handle';
+  // ドットを6個だけ描き、背景の繰り返しによる端の欠けを防ぎます。
+  handle.innerHTML =
+    '<svg viewBox="0 0 16 19" aria-hidden="true"><circle cx="4" cy="3" r="2"/><circle cx="11" cy="3" r="2"/><circle cx="4" cy="9" r="2"/><circle cx="11" cy="9" r="2"/><circle cx="4" cy="15" r="2"/><circle cx="11" cy="15" r="2"/></svg>';
   handle.draggable = true;
   handle.title = sheet.name + ' をドラッグして移動';
   handle.setAttribute('aria-label', handle.title);
