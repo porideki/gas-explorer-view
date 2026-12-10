@@ -1,0 +1,67 @@
+// シート名をテキストとして描画し、選択時には該当シートへ移動します。
+function createSheetItem(sheet) {
+  const item = document.createElement('li');
+  item.className = 'sheet-row';
+  item.dataset.sheetId = String(sheet.id);
+  applyItemColors(item, sheet.color);
+  item.addEventListener('contextmenu', (event) => {
+    event.preventDefault();
+    openContextMenu(
+      'sheet',
+      sheet.id,
+      'シート「' + sheet.name + '」',
+      sheet.color,
+      event.clientX,
+      event.clientY,
+    );
+  });
+  const handle = document.createElement('span');
+  handle.className = 'drag-handle';
+  handle.draggable = true;
+  handle.title = sheet.name + ' をドラッグして移動';
+  handle.setAttribute('aria-label', handle.title);
+  handle.addEventListener('dragstart', (event) => {
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', String(sheet.id));
+  });
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'sheet';
+  button.textContent = sheet.name + (sheet.hidden ? '（非表示）' : '');
+  button.dataset.hidden = String(sheet.hidden);
+  button.disabled = sheet.hidden;
+  if (sheet.id === currentState.activeSheetId)
+    button.setAttribute('aria-current', 'true');
+  button.addEventListener('click', () => activate(sheet.id));
+  item.append(
+    handle,
+    button,
+    createMenuTrigger(
+      'sheet',
+      sheet.id,
+      'シート「' + sheet.name + '」',
+      sheet.color,
+    ),
+  );
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'remove-sheet';
+  remove.textContent = '×';
+  remove.setAttribute('aria-label', sheet.name + ' を削除');
+  remove.title = 'シートを削除';
+  remove.addEventListener('click', () => {
+    if (window.confirm('シート「' + sheet.name + '」を削除しますか？'))
+      mutate('deleteExplorerSheet', sheet.id);
+  });
+  item.append(remove);
+  return item;
+}
+
+// シートがない一覧には、ドロップ領域を残したまま案内を表示します。
+function showEmptyList(list) {
+  if (list.children.length) return;
+  const message = document.createElement('li');
+  message.className = 'empty-message';
+  message.textContent = 'シートがありません';
+  list.append(message);
+}

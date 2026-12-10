@@ -1,0 +1,400 @@
+/* 画像に合わせた明るい配色と、狭いサイドバー用の寸法を設定します。 */
+:root {
+  color-scheme: light;
+  --ink: #777;
+  --line: #999;
+  --surface: #f5f5f5;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  padding: 10px 10px 16px;
+  background: #fff;
+  color: var(--ink);
+  font:
+    14px/1.4 Arial,
+    sans-serif;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #4285f4;
+  outline-offset: 2px;
+}
+
+/* 見出し、フォルダ作成、更新の操作を一列にまとめます。 */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+h1 {
+  flex: 1;
+  margin: 0;
+  font-size: 23px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  min-width: 0;
+  max-width: 34px;
+  height: 34px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  line-height: 1;
+}
+.toolbar .icon-button {
+  flex-basis: 34px;
+  width: 34px;
+  max-width: 34px;
+  height: 34px;
+  font-size: 24px;
+}
+.icon-button:hover,
+.folder-heading:hover {
+  background: var(--surface);
+}
+.icon-button svg {
+  width: 23px;
+  height: 23px;
+  fill: currentColor;
+}
+#create-folder {
+  display: flex;
+  gap: 6px;
+  margin: -4px 0 14px;
+}
+#create-folder[hidden] {
+  display: none;
+}
+#folder-name {
+  width: 100%;
+  min-width: 0;
+}
+#create-folder button {
+  white-space: nowrap;
+}
+
+/* フォルダ見出しの枠と、配下のシートの字下げを設定します。 */
+.folder-section + .folder-section {
+  margin-top: 5px;
+}
+#unassigned-section {
+  margin-top: 5px;
+}
+.folder-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.folder-heading .icon-button {
+  flex: 0 0 23px;
+  width: 23px;
+  min-width: 23px;
+  max-width: 23px;
+  height: 23px;
+  border: 0;
+  font-size: 19px;
+}
+.folder-heading[data-colored='true'] {
+  border-width: 2px;
+  border-color: var(--item-outline);
+  background: var(--item-fill);
+  color: #3c4043;
+}
+.folder-heading[data-colored='true']:hover {
+  background: var(--item-hover);
+}
+.folder-heading[data-colored='true'] .icon-button {
+  background: transparent;
+  color: inherit;
+}
+.folder-heading[data-colored='true'] .menu-trigger {
+  color: inherit;
+}
+.folder-heading[data-colored='true'] .icon-button:hover,
+.folder-heading[data-colored='true'] .menu-trigger:hover {
+  background: rgba(60, 64, 67, 0.09);
+}
+.folder-heading[data-colored='true'] .icon-button:focus-visible,
+.folder-heading[data-colored='true'] .menu-trigger:focus-visible {
+  outline-color: #174ea6;
+}
+.folder-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 700;
+}
+.chevron {
+  width: 0;
+  height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 11px solid currentColor;
+}
+.toggle[aria-expanded='false'] .chevron {
+  transform: rotate(-90deg);
+}
+.sheet-list {
+  margin: 4px 0 0 12px;
+  padding: 0 0 0 8px;
+  list-style: none;
+  min-height: 8px;
+}
+.sheet-list[hidden] {
+  display: none;
+}
+.sheet-row {
+  display: flex;
+  align-items: center;
+  min-height: 27px;
+  gap: 6px;
+}
+.sheet-row[data-colored='true'] {
+  padding-left: 4px;
+  border-left: 4px solid var(--item-outline);
+  background: var(--item-fill);
+  color: #3c4043;
+}
+.sheet-row[data-colored='true']:hover {
+  background: var(--item-hover);
+}
+.sheet-row[data-colored='true'] .menu-trigger {
+  color: inherit;
+}
+.sheet-row[data-colored='true'] .menu-trigger:hover {
+  background: rgba(60, 64, 67, 0.09);
+}
+.sheet-row[data-colored='true'] .drag-handle {
+  background-image: radial-gradient(circle, #3c4043 2px, transparent 2.5px);
+  opacity: 1;
+}
+.empty-message {
+  display: flex;
+  align-items: center;
+  min-height: 27px;
+  padding-left: 22px;
+  color: var(--ink);
+}
+.drag-handle {
+  flex: none;
+  width: 16px;
+  height: 19px;
+  background-image: radial-gradient(circle, var(--ink) 2px, transparent 2.5px);
+  background-size: 7px 7px;
+  background-position: 0 1px;
+  opacity: 0.8;
+  cursor: grab;
+}
+.sheet {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  font-weight: 700;
+}
+.sheet:hover {
+  text-decoration: underline;
+}
+.sheet[aria-current='true'] {
+  color: #444;
+}
+.sheet:disabled {
+  pointer-events: none;
+}
+/* 右クリックとメニューボタンから、操作メニューと色パレットを開きます。 */
+.menu-trigger {
+  flex: none;
+  width: 25px;
+  min-width: 0;
+  max-width: 25px;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1;
+}
+.menu-trigger:hover {
+  background: var(--surface);
+}
+.context-menu {
+  position: fixed;
+  z-index: 10;
+  width: 256px;
+  padding: 10px;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(60, 64, 67, 0.25);
+  color: #3c4043;
+  font-size: 13px;
+}
+.context-menu[data-view='actions'] {
+  width: 220px;
+  padding: 6px;
+}
+.context-menu[hidden],
+.menu-panel[hidden] {
+  display: none;
+}
+.context-menu-title {
+  margin: 0 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.context-menu[data-view='actions'] .context-menu-title {
+  margin: 4px 8px 6px;
+}
+.submenu-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.submenu-swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #dadce0;
+  border-radius: 50%;
+  background: var(--selected-color, #fff);
+}
+.submenu-label {
+  flex: 1;
+}
+.submenu-chevron {
+  font-size: 18px;
+  line-height: 1;
+}
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.color-swatch {
+  width: 24px;
+  min-width: 0;
+  max-width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #dadce0;
+  border-radius: 50%;
+  background: var(--swatch-color);
+}
+.color-swatch[aria-pressed='true'] {
+  outline: 2px solid #1a73e8;
+  outline-offset: 1px;
+}
+.context-menu-action {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  min-height: 32px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: #fff;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.context-menu-action:hover {
+  background: #f1f3f4;
+}
+.context-menu-action:disabled {
+  color: #9aa0a6;
+  background: #fff;
+}
+.custom-color-label {
+  position: relative;
+}
+.custom-color-label:focus-within {
+  outline: 2px solid #4285f4;
+  outline-offset: 2px;
+}
+.custom-color-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.remove-sheet {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 23px;
+}
+.create-sheet {
+  display: flex;
+  gap: 6px;
+  margin: 5px 0 5px 12px;
+}
+.create-sheet[hidden] {
+  display: none;
+}
+.create-sheet input {
+  width: 100%;
+  min-width: 0;
+}
+.create-sheet button {
+  white-space: nowrap;
+}
+
+/* 読み込みやエラーの通知は必要なときだけ表示します。 */
+#status {
+  margin: 0 0 10px;
+}
+#status:empty {
+  display: none;
+}
+#status[role='alert'] {
+  color: #b3261e;
+}
