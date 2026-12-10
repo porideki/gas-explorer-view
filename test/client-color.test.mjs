@@ -7,7 +7,7 @@ import vm from 'node:vm';
 function loadSidebarColors() {
   // 初期化時に必要な画面要素と GAS 通信だけを代用します。
   const html = readFileSync(
-    new URL('../src/client/Sidebar.html', import.meta.url),
+    new URL('../dist/Sidebar.html', import.meta.url),
     'utf8',
   );
   const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];

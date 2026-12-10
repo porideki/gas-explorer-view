@@ -32,7 +32,7 @@ Google スプレッドシートの変更トリガーはシートの追加・削�
 | Prettier / EditorConfig | TypeScript・HTML・設定・文書の書式統一                           |
 | GitHub Actions          | プッシュと PR 時の型検証・書式検証・ビルド                       |
 
-初期段階ではフレームワークやバンドラーを導入せず、TypeScript をグローバル関数へ変換します。サーバーの `import` / `export` は使わず、依存モジュールが必要になった時点でバンドラーの導入を検討します。
+初期段階ではフレームワークやバンドラーを導入せず、TypeScript をグローバル関数へ変換します。サーバーの `import` / `export` は使わず、ビルド時に各ファイルの出力を `Code.js` にまとめます。依存モジュールが必要になった時点でバンドラーの導入を検討します。
 
 ## ローカルセットアップ
 
@@ -72,11 +72,13 @@ VS Code では推奨拡張をインストールし、TypeScript のワークス�
 
 ## ディレクトリ
 
-- `src/server/`: GAS 上で実行する TypeScript
-- `src/client/`: サイドバーの HTML（直下の HTML をビルドでコピー）
+- `src/server/`: GAS 上で実行する TypeScript。`Code.ts` は起動処理、`types.ts` はデータ型、`storage.ts` は保存、`state.ts` は表示状態、`folders.ts` と `sheets.ts` は操作を担当
+- `src/client/`: `Sidebar.html` は画面の骨組み、`styles.css` は見た目、JavaScript は状態・描画・メニュー・ドラッグ・通信などの処理を担当
 - `src/appsscript.json`: V8・タイムゾーン・必要権限
 - `scripts/`: ローカル開発スクリプト
 - `dist/`: clasp で同期する生成物（編集・コミット不要）
+
+`pnpm run build` はサーバーの各ファイルを `dist/Code.js` にまとめ、画面の CSS と JavaScript を `dist/Sidebar.html` に埋め込みます。分割した画面スクリプトの結合順は `scripts/build.mjs` で管理します。`pnpm run test` は生成物を作り直してからテストします。
 
 ## 動作確認
 

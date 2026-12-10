@@ -77,7 +77,7 @@ function createMenuContext() {
 
   // 実際の画面スクリプトを読み込み、描画だけを検証用の記録に置き換えます。
   const html = readFileSync(
-    new URL('../src/client/Sidebar.html', import.meta.url),
+    new URL('../dist/Sidebar.html', import.meta.url),
     'utf8',
   );
   const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];

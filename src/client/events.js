@@ -1,0 +1,79 @@
+// フォルダの作成と一覧の手動更新を操作に結び付けます。
+createForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (!busy) {
+    mutate('createExplorerFolder', folderName.value);
+    folderName.value = '';
+    createForm.hidden = true;
+  }
+});
+showCreateFolderButton.addEventListener('click', () => {
+  createForm.hidden = !createForm.hidden;
+  if (!createForm.hidden) folderName.focus();
+});
+refreshButton.addEventListener('click', () => refresh());
+
+// 操作メニューと色パレットを往復します。
+showColorPaletteButton.addEventListener('click', openColorPalette);
+backToMenuButton.addEventListener('click', () => {
+  palettePanel.hidden = true;
+  actionPanel.hidden = false;
+  contextMenu.dataset.view = 'actions';
+  positionContextMenu();
+  showColorPaletteButton.focus();
+});
+
+// 色のカスタム選択とリセットを、現在開いている対象へ反映します。
+customColor.addEventListener('change', () => {
+  setMenuColor(customColor.value);
+});
+resetColor.addEventListener('click', () => {
+  setMenuColor(null);
+});
+
+// メニュー外の操作または Escape で閉じ、他の場所の右クリックは通常どおりにします。
+document.addEventListener('pointerdown', (event) => {
+  if (!contextMenu.hidden && !contextMenu.contains(event.target)) {
+    closeContextMenu();
+    setTimeout(applyPendingRemoteState, 0);
+  }
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !contextMenu.hidden) {
+    event.preventDefault();
+    const returnTarget = closeContextMenu();
+    applyPendingRemoteState();
+    focusMenuTrigger(returnTarget);
+  }
+});
+
+// 未分類の一覧と見出しを、ドラッグしたシートの移動先にします。
+bindDropTarget(unassignedElement, unassignedElement, null);
+bindDropTarget(
+  document.querySelector('#unassigned-section .folder-heading'),
+  unassignedElement,
+  null,
+);
+
+// 未分類もフォルダと同じ操作で折りたためます。
+toggleUnassignedButton.addEventListener('click', () => {
+  const collapsed = !unassignedElement.hidden;
+  unassignedElement.hidden = collapsed;
+  toggleUnassignedButton.setAttribute('aria-expanded', String(!collapsed));
+  toggleUnassignedButton.setAttribute(
+    'aria-label',
+    collapsed ? '未分類を展開する' : '未分類を折りたたむ',
+  );
+});
+
+// 新規シート名の入力中に届いた変更は、入力を閉じてから反映します。
+document.addEventListener('focusout', () => {
+  setTimeout(applyPendingRemoteState, 0);
+});
+
+// 表示中のサイドバーを定期更新し、戻ってきた際にも即時に確認します。
+setInterval(() => {
+  if (!document.hidden) refresh(true);
+}, refreshIntervalMs);
+window.addEventListener('focus', () => refresh(true));
+refresh();
