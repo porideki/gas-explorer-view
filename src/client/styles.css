@@ -189,14 +189,17 @@ h1 {
 .sheet-list[hidden] {
   display: none;
 }
+/* 色バーの有無にかかわらず、ハンドルとシート名の開始位置を揃えます。 */
 .sheet-row {
   display: flex;
   align-items: center;
   min-height: 27px;
   gap: 6px;
+  padding-left: 8px;
   padding-right: 7px;
 }
 .sheet-row[data-colored='true'] {
+  /* 左の4pxを色バーに使い、合計の余白を通常行と同じ8pxにします。 */
   padding-left: 4px;
   border-left: 4px solid var(--item-outline);
   background: var(--item-fill);
