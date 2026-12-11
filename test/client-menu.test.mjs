@@ -57,7 +57,11 @@ function createMenuContext() {
       },
     ],
   ]);
-  const generic = () => ({ addEventListener() {} });
+  const generic = () => ({
+    addEventListener() {},
+    setAttribute() {},
+    classList: { toggle() {} },
+  });
   const originalGet = document.getElementById;
   document.getElementById = (id) => originalGet(id) ?? generic();
   const runner = {

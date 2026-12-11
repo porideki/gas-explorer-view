@@ -57,13 +57,31 @@ button.context-menu-action:hover {
   margin-bottom: 10px;
 }
 /* 通知が長い場合も操作ボタンの位置と行の高さを保ちます。 */
-#status {
+.status-container {
   flex: 1;
   min-width: 0;
+  position: relative;
+}
+#status {
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+#error-details:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+#error-details[hidden] {
+  display: none;
+}
+.status-container.error #status {
+  text-decoration: underline dotted;
 }
 .icon-button {
   display: inline-grid;
@@ -455,4 +473,34 @@ button.sheet:hover {
 /* エラーの通知を区別し、通知欄の高さは操作中も一定に保ちます。 */
 #status[role='alert'] {
   color: #b3261e;
+}
+
+/* 共通ダイアログをサイドバー内に収め、長い文言は折り返します。 */
+.sidebar-dialog {
+  width: calc(100% - 20px);
+  max-width: 340px;
+  max-height: calc(100vh - 32px);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.sidebar-dialog::backdrop {
+  background: rgb(0 0 0 / 20%);
+}
+.sidebar-dialog h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+.sidebar-dialog p {
+  margin: 0 0 16px;
+}
+.sidebar-dialog #dialog-message[hidden] {
+  display: none;
+}
+.sidebar-dialog form {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
