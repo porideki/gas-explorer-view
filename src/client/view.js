@@ -66,16 +66,23 @@ function render(state) {
     remove.innerHTML =
       '<svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>';
     remove.setAttribute('aria-label', folder.name + ' を削除');
+    remove.dataset.dialogFocusKey = 'folder:' + folder.id;
     remove.title = 'フォルダを削除';
     remove.addEventListener('click', () => {
-      if (
-        window.confirm(
+      openSidebarDialog({
+        title: 'フォルダを削除',
+        message:
           'フォルダ「' +
-            folder.name +
-            '」を削除しますか？中のシートは未分類へ移動します。',
-        )
-      )
-        mutate('deleteExplorerFolder', folder.id);
+          folder.name +
+          '」を削除しますか？中のシートは未分類へ移動します。',
+        actions: [
+          { value: 'cancel', label: 'キャンセル' },
+          { value: 'delete', label: '削除' },
+        ],
+        returnFocus: remove,
+      }).then((action) => {
+        if (action === 'delete') mutate('deleteExplorerFolder', folder.id);
+      });
     });
     heading.append(
       toggle,
@@ -138,8 +145,7 @@ function render(state) {
     if (sheet) unassignedElement.append(createSheetItem(sheet));
   });
   showEmptyList(unassignedElement);
-  status.setAttribute('role', 'status');
-  status.textContent = '';
+  setStatus('シート一覧');
   setBusy(false);
   focusMenuTrigger(returnTarget);
 }

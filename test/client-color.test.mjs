@@ -12,7 +12,11 @@ function loadSidebarColors() {
   );
   const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
   assert.ok(script, 'サイドバーのスクリプトが見つかりません。');
-  const element = () => ({ addEventListener() {} });
+  const element = () => ({
+    addEventListener() {},
+    setAttribute() {},
+    classList: { toggle() {} },
+  });
   const runner = {
     withSuccessHandler() {
       return this;

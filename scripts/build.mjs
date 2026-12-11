@@ -60,6 +60,7 @@ for (const entry of await readdir(client, { withFileTypes: true })) {
 const sidebarScripts = [
   'state.js',
   'colors.js',
+  'dialog.js',
   'status.js',
   'menu.js',
   'sheet.js',

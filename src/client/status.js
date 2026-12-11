@@ -12,9 +12,20 @@ function setBusy(value) {
     });
 }
 
+/** 通知内容を更新し、エラー時だけ詳細を開く操作を有効にします。 */
+function setStatus(message, isError = false) {
+  status.setAttribute('role', isError ? 'alert' : 'status');
+  status.textContent = message;
+  statusContainer.classList.toggle('error', isError);
+  errorDetailsButton.hidden = !isError;
+  errorDetailsButton.title = isError ? message : '';
+}
+
+/** エラーを通知欄に表示し、操作を再開できるようにします。 */
 function showError(error) {
-  status.setAttribute('role', 'alert');
-  status.textContent =
-    error && error.message ? error.message : '操作に失敗しました。';
+  setStatus(
+    error && error.message ? error.message : '操作に失敗しました。',
+    true,
+  );
   setBusy(false);
 }

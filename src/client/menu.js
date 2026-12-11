@@ -31,6 +31,7 @@ function applyPendingRemoteState() {
   if (
     pendingRemoteState &&
     !busy &&
+    !sidebarDialog.open &&
     contextMenu.hidden &&
     !document.querySelector('.create-sheet:not([hidden])')
   )

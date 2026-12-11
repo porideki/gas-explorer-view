@@ -52,10 +52,20 @@ function createSheetItem(sheet) {
   remove.innerHTML =
     '<svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>';
   remove.setAttribute('aria-label', sheet.name + ' を削除');
+  remove.dataset.dialogFocusKey = 'sheet:' + sheet.id;
   remove.title = 'シートを削除';
   remove.addEventListener('click', () => {
-    if (window.confirm('シート「' + sheet.name + '」を削除しますか？'))
-      mutate('deleteExplorerSheet', sheet.id);
+    openSidebarDialog({
+      title: 'シートを削除',
+      message: 'シート「' + sheet.name + '」を削除しますか？',
+      actions: [
+        { value: 'cancel', label: 'キャンセル' },
+        { value: 'delete', label: '削除' },
+      ],
+      returnFocus: remove,
+    }).then((action) => {
+      if (action === 'delete') mutate('deleteExplorerSheet', sheet.id);
+    });
   });
   item.append(remove);
   return item;

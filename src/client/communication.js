@@ -4,7 +4,7 @@ function mutate(method, ...args) {
   const returnTarget = closeContextMenu();
   operationVersion += 1;
   pendingRemoteState = undefined;
-  status.textContent = '保存中…';
+  setStatus('保存中…');
   setBusy(true);
   google.script.run
     .withSuccessHandler((state) => {
@@ -23,7 +23,7 @@ function refresh(silent = false) {
   if (busy || refreshInFlight) return;
   refreshInFlight = true;
   const requestedVersion = operationVersion;
-  if (!silent) status.textContent = '読み込み中…';
+  if (!silent) setStatus('読み込み中…');
   google.script.run
     .withSuccessHandler((state) => {
       refreshInFlight = false;
@@ -31,15 +31,15 @@ function refresh(silent = false) {
       if (JSON.stringify(state) === JSON.stringify(currentState)) {
         pendingRemoteState = undefined;
         if (!silent) {
-          status.setAttribute('role', 'status');
-          status.textContent = '';
+          setStatus('シート一覧');
         }
         return;
       }
       if (
-        silent &&
-        (document.querySelector('.create-sheet:not([hidden])') ||
-          !contextMenu.hidden)
+        sidebarDialog.open ||
+        (silent &&
+          (document.querySelector('.create-sheet:not([hidden])') ||
+            !contextMenu.hidden))
       ) {
         pendingRemoteState = state;
         return;
@@ -59,7 +59,7 @@ function activate(sheetId) {
   if (busy) return;
   operationVersion += 1;
   pendingRemoteState = undefined;
-  status.textContent = '移動中…';
+  setStatus('移動中…');
   setBusy(true);
   google.script.run
     .withSuccessHandler(render)

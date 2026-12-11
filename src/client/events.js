@@ -13,6 +13,15 @@ showCreateFolderButton.addEventListener('click', () => {
 });
 refreshButton.addEventListener('click', () => refresh());
 
+// エラー通知から全文を共通ダイアログで開きます。
+errorDetailsButton.addEventListener('click', () => {
+  openSidebarDialog({
+    title: 'エラーの詳細',
+    message: status.textContent,
+    returnFocus: errorDetailsButton,
+  });
+});
+
 // 操作メニューと色パレットを往復します。
 showColorPaletteButton.addEventListener('click', openColorPalette);
 backToMenuButton.addEventListener('click', () => {
