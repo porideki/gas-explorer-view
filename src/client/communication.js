@@ -32,7 +32,7 @@ function refresh(silent = false) {
         pendingRemoteState = undefined;
         if (!silent) {
           status.setAttribute('role', 'status');
-          status.textContent = '';
+          status.textContent = 'シート一覧';
         }
         return;
       }

@@ -139,7 +139,7 @@ function render(state) {
   });
   showEmptyList(unassignedElement);
   status.setAttribute('role', 'status');
-  status.textContent = '';
+  status.textContent = 'シート一覧';
   setBusy(false);
   focusMenuTrigger(returnTarget);
 }
