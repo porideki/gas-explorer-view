@@ -212,6 +212,10 @@ h1 {
   padding-left: 8px;
   padding-right: 7px;
 }
+/* シート名へのホバーも行全体の背景で示します。 */
+.sheet-row:hover {
+  background: var(--surface);
+}
 .sheet-row[data-colored='true'] {
   /* 左の4pxを色バーに使い、合計の余白を通常行と同じ8pxにします。 */
   padding-left: 4px;
@@ -266,8 +270,9 @@ h1 {
   font-size: 16px;
   font-weight: 700;
 }
-.sheet:hover {
-  text-decoration: underline;
+button.sheet:hover {
+  background: transparent;
+  text-decoration: none;
 }
 .sheet[aria-current='true'] {
   color: #444;
