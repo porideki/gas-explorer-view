@@ -40,6 +40,14 @@ button:hover:not(:focus-visible):not(.color-swatch[aria-pressed='true']),
   outline: none;
   box-shadow: none;
 }
+/* 共通CSSがホバー時に付ける枠線を、枠線なしの操作ボタンだけで抑えます。 */
+.folder-heading button.icon-button:hover,
+button.menu-trigger:hover,
+button.remove-sheet:hover,
+button.sheet:hover,
+button.context-menu-action:hover {
+  border: 0;
+}
 
 /* 見出し、フォルダ作成、更新の操作を一列にまとめます。 */
 .toolbar {
