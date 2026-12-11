@@ -45,6 +45,7 @@ function createMenuContext() {
   };
   const elements = new Map([
     ['context-menu', menu],
+    ['sidebar-dialog', { open: false }],
     ['create-folder', { addEventListener() {}, querySelector: () => ({}) }],
     [
       'refresh',
@@ -113,6 +114,8 @@ function createMenuContext() {
     getFocusedCount: () => focusedCount,
     getTrigger: () => trigger,
     getRefreshButton: () => elements.get('refresh'),
+    getSidebarDialog: () => elements.get('sidebar-dialog'),
+    getRunner: () => runner,
     removeTrigger: () => {
       trigger = null;
     },
@@ -173,4 +176,21 @@ test('対象が外部で削除されても表示中のボタンへフォーカ�
   removeTrigger();
   events.get('keydown')({ key: 'Escape', preventDefault() {} });
   assert.equal(document.activeElement, getRefreshButton());
+});
+
+test('ダイアログ表示中の自動更新は閉じるまで保留する', () => {
+  const { context, menu, getSidebarDialog, getRunner } = createMenuContext();
+
+  // メニューを閉じた状態でもダイアログが開いていれば一覧を描画しません。
+  menu.hidden = true;
+  getSidebarDialog().open = true;
+  context.refresh(true);
+  getRunner().success({ version: 4 });
+  assert.equal(context.renderedState, undefined);
+  assert.equal(vm.runInContext('pendingRemoteState.version', context), 4);
+
+  // ダイアログを閉じた後に最新状態を描画します。
+  getSidebarDialog().open = false;
+  context.applyPendingRemoteState();
+  assert.equal(context.renderedState.version, 4);
 });

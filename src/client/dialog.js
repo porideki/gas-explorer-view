@@ -25,13 +25,20 @@ function openSidebarDialog({
   });
   dialogActions.replaceChildren(...buttons);
 
-  // Escape は null として返し、閉じた後は元の操作位置へ戻します。
+  // Escape は null として返し、保留した更新を反映してから元の操作位置へ戻します。
   return new Promise((resolve) => {
     sidebarDialog.addEventListener(
       'close',
       () => {
-        if (returnFocus?.isConnected && !returnFocus.hidden)
-          returnFocus.focus();
+        applyPendingRemoteState();
+        const focusKey = returnFocus?.dataset?.dialogFocusKey;
+        const target =
+          returnFocus?.isConnected && !returnFocus.hidden
+            ? returnFocus
+            : Array.from(
+                document.querySelectorAll('[data-dialog-focus-key]'),
+              ).find((item) => item.dataset.dialogFocusKey === focusKey);
+        if (target) target.focus();
         else refreshButton.focus();
         resolve(sidebarDialog.returnValue || null);
       },

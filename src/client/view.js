@@ -66,6 +66,7 @@ function render(state) {
     remove.innerHTML =
       '<svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>';
     remove.setAttribute('aria-label', folder.name + ' を削除');
+    remove.dataset.dialogFocusKey = 'folder:' + folder.id;
     remove.title = 'フォルダを削除';
     remove.addEventListener('click', () => {
       openSidebarDialog({

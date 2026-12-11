@@ -7,6 +7,8 @@ import vm from 'node:vm';
 function createDialogContext() {
   const listeners = new Map();
   let focused = 0;
+  let applyPending = () => {};
+  let focusCandidates = [];
   const returnFocus = {
     isConnected: true,
     focus() {
@@ -50,8 +52,10 @@ function createDialogContext() {
     document: {
       activeElement: returnFocus,
       createElement: () => ({}),
+      querySelectorAll: () => focusCandidates,
     },
     refreshButton: returnFocus,
+    applyPendingRemoteState: () => applyPending(),
   });
   const script = readFileSync(
     new URL('../src/client/dialog.js', import.meta.url),
@@ -67,6 +71,12 @@ function createDialogContext() {
     dialogActions,
     returnFocus,
     getFocusedCount: () => focused,
+    setApplyPending: (callback) => {
+      applyPending = callback;
+    },
+    setFocusCandidates: (candidates) => {
+      focusCandidates = candidates;
+    },
   };
 }
 
@@ -132,4 +142,30 @@ test('説明ダイアログは閉じる操作だけを表示し、任意の内�
   assert.equal(ui.dialogContent.children[0], content);
   ui.sidebarDialog.close('close');
   assert.equal(await closed, 'close');
+});
+
+test('保留更新で削除ボタンが置き換わっても同じ対象へフォーカスを戻す', async () => {
+  const ui = createDialogContext();
+  ui.returnFocus.dataset = { dialogFocusKey: 'sheet:10' };
+  let replacementFocused = false;
+  const replacement = {
+    dataset: { dialogFocusKey: 'sheet:10' },
+    focus() {
+      replacementFocused = true;
+    },
+  };
+
+  // ダイアログを閉じた際の保留状態の描画で、元のボタンを差し替えます。
+  ui.setApplyPending(() => {
+    ui.returnFocus.isConnected = false;
+    ui.setFocusCandidates([replacement]);
+  });
+  const closed = ui.context.openSidebarDialog({
+    title: 'シートを削除',
+    returnFocus: ui.returnFocus,
+  });
+  ui.sidebarDialog.close('cancel');
+  assert.equal(await closed, 'cancel');
+  assert.equal(replacementFocused, true);
+  assert.equal(ui.getFocusedCount(), 0);
 });
