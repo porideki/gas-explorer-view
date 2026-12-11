@@ -34,6 +34,12 @@ select:focus-visible {
   outline: 2px solid #4285f4;
   outline-offset: 2px;
 }
+/* マウスオーバー時の輪郭と影を抑え、キーボードのフォーカス表示は残します。 */
+button:hover:not(:focus-visible):not(.color-swatch[aria-pressed='true']),
+.folder-heading:hover {
+  outline: none;
+  box-shadow: none;
+}
 
 /* 見出し、フォルダ作成、更新の操作を一列にまとめます。 */
 .toolbar {
