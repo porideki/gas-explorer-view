@@ -13,7 +13,7 @@
   <body>
     <main>
       <header class="toolbar">
-        <h1>Explorer</h1>
+        <p id="status" role="status" aria-live="polite">読み込み中…</p>
         <button
           id="show-create-folder"
           class="icon-button"
@@ -39,7 +39,6 @@
           </svg>
         </button>
       </header>
-      <p id="status" role="status" aria-live="polite">読み込み中…</p>
       <form id="create-folder" hidden>
         <input
           id="folder-name"

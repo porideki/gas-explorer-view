@@ -49,19 +49,21 @@ button.context-menu-action:hover {
   border: 0;
 }
 
-/* 見出し、フォルダ作成、更新の操作を一列にまとめます。 */
+/* 通知、フォルダ作成、更新の操作を一列にまとめます。 */
 .toolbar {
   display: flex;
   align-items: center;
   gap: 6px;
   margin-bottom: 10px;
 }
-h1 {
+/* 通知が長い場合も操作ボタンの位置と行の高さを保ちます。 */
+#status {
   flex: 1;
+  min-width: 0;
   margin: 0;
-  font-size: 23px;
-  line-height: 1.2;
-  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .icon-button {
   display: inline-grid;
@@ -450,13 +452,7 @@ button.sheet:hover {
   white-space: nowrap;
 }
 
-/* 読み込みやエラーの通知は必要なときだけ表示します。 */
-#status {
-  margin: 0 0 10px;
-}
-#status:empty {
-  display: none;
-}
+/* エラーの通知を区別し、通知欄の高さは操作中も一定に保ちます。 */
 #status[role='alert'] {
   color: #b3261e;
 }
