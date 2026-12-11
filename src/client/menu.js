@@ -106,7 +106,8 @@ function openColorPalette() {
 function createMenuTrigger(kind, id, label, color) {
   const trigger = document.createElement('button');
   trigger.type = 'button';
-  trigger.className = 'menu-trigger';
+  trigger.className =
+    kind === 'folder' ? 'icon-button menu-trigger' : 'menu-trigger';
   trigger.dataset.itemKind = kind;
   trigger.dataset.itemId = String(id);
   trigger.textContent = '⋮';

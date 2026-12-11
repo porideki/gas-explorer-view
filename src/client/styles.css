@@ -151,6 +151,15 @@ h1 {
   border: 0;
   font-size: 19px;
 }
+/* フォルダのメニューを追加・削除と同じボタン面に揃えます。 */
+.folder-heading .menu-trigger {
+  border-radius: 7px;
+  background: #fff;
+}
+.folder-heading .icon-button:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
 .folder-heading[data-colored='true'] {
   border-width: 2px;
   border-color: var(--item-outline);
