@@ -65,6 +65,12 @@ toggleUnassignedButton.addEventListener('click', () => {
     collapsed ? '未分類を展開する' : '未分類を折りたたむ',
   );
 });
+document
+  .querySelector('#unassigned-section .folder-heading')
+  .addEventListener('click', (event) => {
+    if (event.target.closest('button')) return;
+    toggleUnassignedButton.click();
+  });
 
 // 新規シート名の入力中に届いた変更は、入力を閉じてから反映します。
 document.addEventListener('focusout', () => {

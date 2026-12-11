@@ -44,6 +44,11 @@ function render(state) {
       );
       toggle.setAttribute('aria-expanded', String(!list.hidden));
     });
+    // 見出しの空白やフォルダ名からも開閉し、行内ボタンの操作はそのまま受けます。
+    heading.addEventListener('click', (event) => {
+      if (event.target.closest('button')) return;
+      toggle.click();
+    });
     const name = document.createElement('span');
     name.className = 'folder-name';
     name.textContent = folder.name;

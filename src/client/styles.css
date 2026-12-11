@@ -136,6 +136,7 @@ h1 {
 .folder-heading {
   display: flex;
   align-items: center;
+  cursor: pointer;
   gap: 6px;
   min-height: 34px;
   padding: 3px 6px;
