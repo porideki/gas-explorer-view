@@ -17,6 +17,9 @@ function createSheetItem(sheet) {
   });
   const handle = document.createElement('span');
   handle.className = 'drag-handle';
+  // ドットを6個だけ描き、背景の繰り返しによる端の欠けを防ぎます。
+  handle.innerHTML =
+    '<svg viewBox="0 0 16 19" aria-hidden="true"><circle cx="4" cy="3" r="2"/><circle cx="11" cy="3" r="2"/><circle cx="4" cy="9" r="2"/><circle cx="11" cy="9" r="2"/><circle cx="4" cy="15" r="2"/><circle cx="11" cy="15" r="2"/></svg>';
   handle.draggable = true;
   handle.title = sheet.name + ' をドラッグして移動';
   handle.setAttribute('aria-label', handle.title);
@@ -46,7 +49,8 @@ function createSheetItem(sheet) {
   const remove = document.createElement('button');
   remove.type = 'button';
   remove.className = 'remove-sheet';
-  remove.textContent = '×';
+  remove.innerHTML =
+    '<svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>';
   remove.setAttribute('aria-label', sheet.name + ' を削除');
   remove.title = 'シートを削除';
   remove.addEventListener('click', () => {
