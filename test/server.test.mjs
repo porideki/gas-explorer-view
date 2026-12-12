@@ -3,6 +3,18 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 
+test('シート保護に必要なユーザー情報の権限を明示する', () => {
+  // 実行ユーザーの取得に必要な権限がマニフェストから抜けないよう確認します。
+  const manifest = JSON.parse(
+    readFileSync(new URL('../src/appsscript.json', import.meta.url), 'utf8'),
+  );
+  assert.ok(
+    manifest.oauthScopes.includes(
+      'https://www.googleapis.com/auth/userinfo.email',
+    ),
+  );
+});
+
 /** GAS の API を最小限再現し、生成したサーバーコードを実行します。 */
 function createContext() {
   // 保存先とシートをテストごとに初期化します。

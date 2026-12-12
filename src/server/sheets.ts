@@ -190,14 +190,12 @@ function setExplorerSheetProtected(
   const protections = sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET);
   if (protectedState && protections.length === 0) {
     const protection = sheet.protect();
-    protection.addEditor(Session.getEffectiveUser());
+    const effectiveUser = Session.getEffectiveUser();
+    protection.addEditor(effectiveUser);
     protection.removeEditors(
       protection
         .getEditors()
-        .filter(
-          (editor) =>
-            editor.getEmail() !== Session.getEffectiveUser().getEmail(),
-        ),
+        .filter((editor) => editor.getEmail() !== effectiveUser.getEmail()),
     );
     if (protection.canDomainEdit()) protection.setDomainEdit(false);
   } else if (!protectedState) {
