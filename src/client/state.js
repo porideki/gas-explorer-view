@@ -30,7 +30,6 @@ const menuCopyToButton = document.getElementById('menu-copy-to');
 const menuRenameButton = document.getElementById('menu-rename');
 const menuProtectButton = document.getElementById('menu-protect');
 const menuHideButton = document.getElementById('menu-hide');
-const menuColorSwatch = document.getElementById('menu-color-swatch');
 const backToMenuButton = document.getElementById('back-to-menu');
 const colorGrid = document.getElementById('color-grid');
 const customColor = document.getElementById('custom-color');

@@ -58,7 +58,6 @@ function openContextMenu(kind, id, label, color, x, y) {
   menuTarget = { kind, id, label, color };
   menuAnchor = { x, y };
   contextMenuTitle.textContent = label;
-  menuColorSwatch.style.setProperty('--selected-color', color || '#ffffff');
   // シートの操作可否は現在表示中の状態から求めます。
   const sheet =
     kind === 'sheet'
