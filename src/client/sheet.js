@@ -3,6 +3,7 @@ function createSheetItem(sheet) {
   const item = document.createElement('li');
   item.className = 'sheet-row';
   item.dataset.sheetId = String(sheet.id);
+  item.dataset.hidden = String(sheet.hidden);
   applyItemColors(item, sheet.color);
   item.addEventListener('contextmenu', (event) => {
     event.preventDefault();
@@ -30,9 +31,19 @@ function createSheetItem(sheet) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'sheet';
-  button.textContent = sheet.name + (sheet.hidden ? '（非表示）' : '');
+  button.textContent = sheet.name;
   button.dataset.hidden = String(sheet.hidden);
   button.disabled = sheet.hidden;
+  // 非表示シートは文字の代わりに斜線入りの目を添え、読み上げ用の状態は残します。
+  if (sheet.hidden) {
+    const hiddenIcon = document.createElement('span');
+    hiddenIcon.className = 'hidden-sheet-icon';
+    hiddenIcon.setAttribute('aria-hidden', 'true');
+    hiddenIcon.innerHTML =
+      '<svg viewBox="0 0 24 24" focusable="false"><path d="M3 3l18 18M10.6 5.2A10.7 10.7 0 0 1 12 5c5.3 0 9.3 4.3 10 7a11.7 11.7 0 0 1-3.3 5.1M6.1 6.1A11.7 11.7 0 0 0 2 12c.7 2.7 4.7 7 10 7 1.5 0 2.9-.3 4.2-.9M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>';
+    button.append(hiddenIcon);
+    button.setAttribute('aria-label', sheet.name + '（非表示）');
+  }
   if (sheet.id === currentState.activeSheetId)
     button.setAttribute('aria-current', 'true');
   button.addEventListener('click', () => activate(sheet.id));

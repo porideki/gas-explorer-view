@@ -265,6 +265,14 @@ button.context-menu-action:hover {
 .sheet-row[data-colored='true'] .drag-handle {
   opacity: 1;
 }
+/* 非表示シートの背景・色バー・操作ボタンをまとめて淡くします。 */
+.sheet-row[data-hidden='true'] {
+  opacity: 0.52;
+}
+.sheet-row[data-hidden='true']:hover,
+.sheet-row[data-hidden='true']:focus-within {
+  opacity: 0.78;
+}
 .empty-message {
   display: flex;
   align-items: center;
@@ -309,6 +317,27 @@ button.sheet:hover {
 }
 .sheet:disabled {
   pointer-events: none;
+}
+/* シート名の後ろに小さな非表示アイコンを揃えます。 */
+.sheet-row[data-hidden='true'] .sheet:disabled {
+  color: inherit;
+  opacity: 1;
+}
+.hidden-sheet-icon {
+  display: inline-flex;
+  width: 17px;
+  height: 17px;
+  margin-left: 5px;
+  vertical-align: -3px;
+}
+.hidden-sheet-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 /* 行内のメニューボタンを追加・削除ボタンと同じ幅に揃えます。 */
 .menu-trigger {
