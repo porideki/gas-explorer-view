@@ -199,23 +199,47 @@ button.context-menu-action:hover {
   font-weight: 700;
 }
 .chevron {
+  display: block;
   width: 0;
   height: 0;
   border-left: 7px solid transparent;
   border-right: 7px solid transparent;
   border-top: 11px solid currentColor;
+  transition: transform 240ms ease-out;
 }
 .toggle[aria-expanded='false'] .chevron {
   transform: rotate(-90deg);
 }
+/* 一覧の高さと見出しとの間隔を動かし、途中でもシートを枠内に収めます。 */
+.sheet-list-container {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-top: 4px;
+  transition:
+    grid-template-rows 240ms ease-out,
+    margin-top 240ms ease-out;
+}
+.sheet-list-container[data-collapsed='true'] {
+  grid-template-rows: 0fr;
+  margin-top: 0;
+}
 .sheet-list {
-  margin: 4px 0 0 12px;
+  margin: 0 0 0 12px;
   padding: 0 0 0 8px;
   list-style: none;
-  min-height: 8px;
+  min-height: 0;
+  overflow: hidden;
 }
-.sheet-list[hidden] {
-  display: none;
+/* 一覧の端でもキーボード操作の枠線が切れないよう、ボタンの内側に描きます。 */
+.sheet-list button:focus-visible {
+  outline-offset: -2px;
+}
+/* 動きを減らす設定では開閉を即時に反映します。 */
+@media (prefers-reduced-motion: reduce) {
+  .chevron,
+  .sheet-list-container {
+    transition: none;
+  }
 }
 /* 色バーの有無にかかわらず、ハンドルとシート名の開始位置を揃えます。 */
 .sheet-row {

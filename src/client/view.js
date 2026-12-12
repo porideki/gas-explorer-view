@@ -23,11 +23,14 @@ function render(state) {
     });
     applyItemColors(heading, folder.color);
     const toggle = document.createElement('button');
+    const listContainer = document.createElement('div');
     const list = document.createElement('ul');
     const collapsed = collapsedFolders.has(folder.id);
+    listContainer.className = 'sheet-list-container';
+    listContainer.dataset.collapsed = String(collapsed);
     list.className = 'sheet-list';
     list.id = 'folder-' + folder.id;
-    list.hidden = collapsed;
+    list.inert = collapsed;
     toggle.type = 'button';
     toggle.className = 'icon-button plain-button toggle';
     toggle.innerHTML = '<span class="chevron"></span>';
@@ -35,14 +38,17 @@ function render(state) {
     toggle.setAttribute('aria-expanded', String(!collapsed));
     toggle.setAttribute('aria-controls', list.id);
     toggle.addEventListener('click', () => {
-      if (list.hidden) collapsedFolders.delete(folder.id);
-      else collapsedFolders.add(folder.id);
-      list.hidden = !list.hidden;
+      // 一覧の開閉状態と操作可能性を揃え、高さと三角形は CSS で動かします。
+      const nextCollapsed = listContainer.dataset.collapsed !== 'true';
+      if (nextCollapsed) collapsedFolders.add(folder.id);
+      else collapsedFolders.delete(folder.id);
+      listContainer.dataset.collapsed = String(nextCollapsed);
+      list.inert = nextCollapsed;
       toggle.setAttribute(
         'aria-label',
-        folder.name + (list.hidden ? ' を展開する' : ' を折りたたむ'),
+        folder.name + (nextCollapsed ? ' を展開する' : ' を折りたたむ'),
       );
-      toggle.setAttribute('aria-expanded', String(!list.hidden));
+      toggle.setAttribute('aria-expanded', String(!nextCollapsed));
     });
     // 見出しの空白やフォルダ名からも開閉し、行内ボタンの操作はそのまま受けます。
     heading.addEventListener('click', (event) => {
@@ -99,7 +105,8 @@ function render(state) {
       add,
       remove,
     );
-    section.append(heading, list);
+    listContainer.append(list);
+    section.append(heading, listContainer);
     folder.sheetIds.forEach((id) => {
       const sheet = state.sheets.find((item) => item.id === id);
       if (sheet) list.append(createSheetItem(sheet));

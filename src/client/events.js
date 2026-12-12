@@ -127,8 +127,11 @@ bindDropTarget(
 
 // 未分類もフォルダと同じ操作で折りたためます。
 toggleUnassignedButton.addEventListener('click', () => {
-  const collapsed = !unassignedElement.hidden;
-  unassignedElement.hidden = collapsed;
+  // 開閉中も一覧を DOM に残し、高さの変化を CSS に任せます。
+  const collapsed =
+    toggleUnassignedButton.getAttribute('aria-expanded') === 'true';
+  unassignedElement.parentElement.dataset.collapsed = String(collapsed);
+  unassignedElement.inert = collapsed;
   toggleUnassignedButton.setAttribute('aria-expanded', String(!collapsed));
   toggleUnassignedButton.setAttribute(
     'aria-label',
