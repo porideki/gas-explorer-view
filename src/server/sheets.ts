@@ -87,3 +87,135 @@ function activateExplorerSheet(sheetId: number): ExplorerState {
   spreadsheet.setActiveSheet(sheet);
   return getExplorerState();
 }
+
+/** ID から現在のブックにあるシートを取得します。 */
+function findExplorerSheet(
+  sheetId: number,
+): GoogleAppsScript.Spreadsheet.Sheet {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet()
+    .getSheets()
+    .find((item) => item.getSheetId() === sheetId);
+  if (!sheet) throw new Error('シートが見つかりません。');
+  return sheet;
+}
+
+/** シート名を変更します。 */
+function renameExplorerSheet(sheetId: number, name: string): ExplorerState {
+  // 空白のみの入力と長すぎる名前を弾き、実際の重複判定は Sheets に任せます。
+  const normalized = typeof name === 'string' ? name.trim() : '';
+  if (!normalized || normalized.length > 100) {
+    throw new Error('シート名は1～100文字で入力してください。');
+  }
+  findExplorerSheet(sheetId).setName(normalized);
+  return getExplorerState();
+}
+
+/** シートを現在のブックに複製し、元と同じフォルダへ配置します。 */
+function duplicateExplorerSheet(sheetId: number): ExplorerState {
+  // 複製と分類保存を直列化し、複製を元のシートの直後へ置きます。
+  const lock = LockService.getDocumentLock();
+  lock.waitLock(10000);
+  try {
+    const source = findExplorerSheet(sheetId);
+    const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+    const copied = source.copyTo(spreadsheet);
+    const previous = spreadsheet.getActiveSheet();
+    spreadsheet.setActiveSheet(copied);
+    try {
+      spreadsheet.moveActiveSheet(source.getIndex() + 1);
+    } finally {
+      if (previous.getSheetId() !== copied.getSheetId())
+        spreadsheet.setActiveSheet(previous);
+    }
+    const state = getExplorerState();
+    const folder = state.folders.find((item) =>
+      item.sheetIds.includes(sheetId),
+    );
+    if (folder) {
+      folder.sheetIds = folder.sheetIds.filter(
+        (id) => id !== copied.getSheetId(),
+      );
+      folder.sheetIds.splice(
+        folder.sheetIds.indexOf(sheetId) + 1,
+        0,
+        copied.getSheetId(),
+      );
+      writeExplorerFolders(state.folders);
+    } else {
+      const unassigned = state.unassignedSheetIds.filter(
+        (id) => id !== copied.getSheetId(),
+      );
+      unassigned.splice(
+        unassigned.indexOf(sheetId) + 1,
+        0,
+        copied.getSheetId(),
+      );
+      writeUnassignedOrder(unassigned);
+    }
+  } finally {
+    lock.releaseLock();
+  }
+  return getExplorerState();
+}
+
+/** 指定した別のスプレッドシートへシートをコピーします。 */
+function copyExplorerSheetToSpreadsheet(
+  sheetId: number,
+  targetUrl: string,
+): ExplorerState {
+  // ID と URL のどちらでも受け取り、コピー先を開ける権限を確認します。
+  const input = typeof targetUrl === 'string' ? targetUrl.trim() : '';
+  const match = input.match(/\/spreadsheets\/d\/([\w-]+)/);
+  const targetId = match ? match[1] : /^[\w-]{25,}$/.test(input) ? input : '';
+  if (!targetId)
+    throw new Error(
+      'コピー先のスプレッドシートの URL または ID を入力してください。',
+    );
+  const current = SpreadsheetApp.getActiveSpreadsheet();
+  if (targetId === current.getId())
+    throw new Error(
+      '同じブックへのコピーには「コピーを作成」を使用してください。',
+    );
+  findExplorerSheet(sheetId).copyTo(SpreadsheetApp.openById(targetId));
+  return getExplorerState();
+}
+
+/** シート保護を追加または解除します。 */
+function setExplorerSheetProtected(
+  sheetId: number,
+  protectedState: boolean,
+): ExplorerState {
+  // 新規保護では現在の利用者だけに編集を許し、既存保護は編集権限がある場合だけ解除します。
+  const sheet = findExplorerSheet(sheetId);
+  const protections = sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET);
+  if (protectedState && protections.length === 0) {
+    const protection = sheet.protect();
+    const effectiveUser = Session.getEffectiveUser();
+    protection.addEditor(effectiveUser);
+    protection.removeEditors(
+      protection
+        .getEditors()
+        .filter((editor) => editor.getEmail() !== effectiveUser.getEmail()),
+    );
+    if (protection.canDomainEdit()) protection.setDomainEdit(false);
+  } else if (!protectedState) {
+    protections.forEach((protection) => {
+      if (!protection.canEdit())
+        throw new Error('このシートの保護を解除する権限がありません。');
+      protection.remove();
+    });
+  }
+  return getExplorerState();
+}
+
+/** シートの表示状態を変更します。 */
+function setExplorerSheetHidden(
+  sheetId: number,
+  hidden: boolean,
+): ExplorerState {
+  // 最後の表示シートなど、Sheets 側が許可しない状態はそのまま例外として返します。
+  const sheet = findExplorerSheet(sheetId);
+  if (hidden) sheet.hideSheet();
+  else sheet.showSheet();
+  return getExplorerState();
+}

@@ -7,6 +7,8 @@ function getExplorerState(): ExplorerState {
     name: sheet.getName(),
     hidden: sheet.isSheetHidden(),
     color: sheet.getTabColor(),
+    protected:
+      sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET).length > 0,
   }));
   const sheetIds = new Set(sheets.map((sheet) => sheet.id));
 

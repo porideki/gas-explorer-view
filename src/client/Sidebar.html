@@ -98,19 +98,35 @@
     >
       <div id="action-panel" class="menu-panel">
         <p id="context-menu-title" class="context-menu-title"></p>
+        <div id="sheet-actions" hidden>
+          <button id="menu-delete" class="context-menu-action" type="button">
+            削除
+          </button>
+          <button id="menu-duplicate" class="context-menu-action" type="button">
+            コピーを作成
+          </button>
+          <button id="menu-copy-to" class="context-menu-action" type="button">
+            別のブックにコピー…
+          </button>
+          <button id="menu-rename" class="context-menu-action" type="button">
+            名前を変更
+          </button>
+        </div>
         <button
           id="show-color-palette"
-          class="context-menu-action submenu-action"
+          class="context-menu-action"
           type="button"
         >
-          <span
-            id="menu-color-swatch"
-            class="submenu-swatch"
-            aria-hidden="true"
-          ></span>
-          <span class="submenu-label">色を変更</span>
-          <span class="submenu-chevron" aria-hidden="true">›</span>
+          色を変更…
         </button>
+        <div id="sheet-actions-after-color" hidden>
+          <button id="menu-protect" class="context-menu-action" type="button">
+            シートを保護
+          </button>
+          <button id="menu-hide" class="context-menu-action" type="button">
+            シートを非表示
+          </button>
+        </div>
       </div>
       <div id="palette-panel" class="menu-panel" hidden>
         <button id="back-to-menu" class="context-menu-action" type="button">

@@ -9,6 +9,7 @@ type ExplorerSheet = {
   name: string;
   hidden: boolean;
   color: string | null;
+  protected: boolean;
 };
 type ExplorerState = {
   folders: ExplorerFolder[];
