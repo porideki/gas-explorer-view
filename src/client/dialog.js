@@ -15,13 +15,17 @@ function openSidebarDialog({
   dialogMessage.hidden = !message;
   dialogContent.replaceChildren(...(content ? [content] : []));
 
-  // 用途ごとの操作ボタンを作り、キャンセルを先頭に置けば初期フォーカス先にします。
+  // 確定操作を緑の背景にし、キャンセルと閉じる操作は緑の文字にします。
+  // キャンセルを先頭に置けば初期フォーカス先になります。
   const buttons = actions.map(({ value, label, formNoValidate = false }) => {
     const button = document.createElement('button');
     button.type = 'submit';
     button.value = value;
     button.textContent = label;
     button.formNoValidate = formNoValidate;
+    if (value !== 'cancel' && value !== 'close') {
+      button.className = 'dialog-primary';
+    }
     return button;
   });
   dialogActions.replaceChildren(...buttons);
