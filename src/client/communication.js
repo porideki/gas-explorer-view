@@ -35,12 +35,7 @@ function refresh(silent = false) {
         }
         return;
       }
-      if (
-        sidebarDialog.open ||
-        (silent &&
-          (document.querySelector('.create-sheet:not([hidden])') ||
-            !contextMenu.hidden))
-      ) {
+      if (sidebarDialog.open || (silent && !contextMenu.hidden)) {
         pendingRemoteState = state;
         return;
       }
