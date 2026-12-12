@@ -422,6 +422,10 @@ button.sheet:disabled {
 .context-menu-action:hover {
   background: #f1f3f4;
 }
+/* フォルダとシートの削除項目を赤色で示します。 */
+.context-menu-action.delete-action {
+  color: #b3261e;
+}
 .context-menu-action:disabled {
   color: #9aa0a6;
   background: #fff;
