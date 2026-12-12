@@ -5,7 +5,7 @@ function setBusy(value) {
   createForm.querySelector('button').disabled = value;
   document
     .querySelectorAll(
-      '.sheet, .create-sheet button, .create-sheet input, .remove-sheet, .folder-add, .folder-remove, .menu-trigger, #show-create-folder',
+      'button.sheet, .create-sheet button, .create-sheet input, .remove-sheet, .folder-add, .folder-remove, .menu-trigger, #show-create-folder',
     )
     .forEach((control) => {
       control.disabled = value || control.dataset.hidden === 'true';

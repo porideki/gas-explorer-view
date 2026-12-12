@@ -315,20 +315,15 @@ button.sheet:hover {
 .sheet[aria-current='true'] {
   color: #444;
 }
-.sheet:disabled {
+button.sheet:disabled {
   pointer-events: none;
 }
-/* シート名の後ろに小さな非表示アイコンを揃えます。 */
-.sheet-row[data-hidden='true'] .sheet:disabled {
-  color: inherit;
-  opacity: 1;
-}
+/* 名前の残り幅を使い、非表示アイコンをメニューの直前に固定します。 */
 .hidden-sheet-icon {
   display: inline-flex;
+  flex: none;
   width: 17px;
   height: 17px;
-  margin-left: 5px;
-  vertical-align: -3px;
 }
 .hidden-sheet-icon svg {
   width: 100%;
