@@ -230,6 +230,10 @@ button.context-menu-action:hover {
   min-height: 0;
   overflow: hidden;
 }
+/* 一覧の端でもキーボード操作の枠線が切れないよう、ボタンの内側に描きます。 */
+.sheet-list button:focus-visible {
+  outline-offset: -2px;
+}
 /* 動きを減らす設定では開閉を即時に反映します。 */
 @media (prefers-reduced-motion: reduce) {
   .chevron,
