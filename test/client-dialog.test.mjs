@@ -9,6 +9,8 @@ function createDialogContext() {
   let focused = 0;
   let applyPending = () => {};
   let focusCandidates = [];
+  let createdInput;
+  let submittedButton;
   const returnFocus = {
     isConnected: true,
     focus() {
@@ -42,6 +44,14 @@ function createDialogContext() {
     replaceChildren(...children) {
       this.children = children;
     },
+    querySelector(selector) {
+      return this.children.find(
+        (button) => selector === `[value="${button.value}"]`,
+      );
+    },
+    requestSubmit(button) {
+      submittedButton = button;
+    },
   };
   const context = vm.createContext({
     sidebarDialog,
@@ -51,11 +61,31 @@ function createDialogContext() {
     dialogActions,
     document: {
       activeElement: returnFocus,
-      createElement: () => ({}),
+      createElement: (tag) => {
+        const element = {
+          tag,
+          listeners: new Map(),
+          addEventListener(type, handler) {
+            this.listeners.set(type, handler);
+          },
+          setAttribute(name, value) {
+            this[name] = value;
+          },
+          focus() {
+            this.focused = true;
+          },
+        };
+        if (tag === 'input') createdInput = element;
+        return element;
+      },
       querySelectorAll: () => focusCandidates,
     },
     refreshButton: returnFocus,
     applyPendingRemoteState: () => applyPending(),
+    busy: false,
+    mutate: (...args) => {
+      context.mutation = args;
+    },
   });
   const script = readFileSync(
     new URL('../src/client/dialog.js', import.meta.url),
@@ -71,6 +101,8 @@ function createDialogContext() {
     dialogActions,
     returnFocus,
     getFocusedCount: () => focused,
+    getCreatedInput: () => createdInput,
+    getSubmittedButton: () => submittedButton,
     setApplyPending: (callback) => {
       applyPending = callback;
     },
@@ -125,6 +157,45 @@ test('削除確認は選択結果を返し、キャンセルと Escape を区別
   });
   ui.sidebarDialog.close('cancel');
   assert.equal(await canceled, 'cancel');
+});
+
+test('シート作成ダイアログは入力を検証し、作成時だけ保存する', async () => {
+  const ui = createDialogContext();
+  const folder = { id: 'folder-1', name: '作業' };
+
+  // 空欄と空白だけの名前を入力欄で防ぎ、Enter は作成ボタンへ送ります。
+  ui.context.openCreateSheetDialog(folder, ui.returnFocus);
+  const input = ui.getCreatedInput();
+  assert.equal(ui.dialogTitle.textContent, '新しいシートを作成');
+  assert.equal(input.required, true);
+  assert.equal(input.pattern, '.*\\S.*');
+  assert.equal(input.form, 'dialog-actions');
+  assert.equal(input.focused, true);
+  assert.equal(ui.dialogActions.children[0].formNoValidate, true);
+  let prevented = false;
+  input.listeners.get('keydown')({
+    key: 'Enter',
+    isComposing: false,
+    preventDefault() {
+      prevented = true;
+    },
+  });
+  assert.equal(prevented, true);
+  assert.equal(ui.getSubmittedButton().value, 'create');
+
+  // キャンセルでは保存せず、次に開いたダイアログの確定値だけを送ります。
+  ui.sidebarDialog.close('cancel');
+  await Promise.resolve();
+  assert.equal(ui.context.mutation, undefined);
+  ui.context.openCreateSheetDialog(folder, ui.returnFocus);
+  ui.getCreatedInput().value = '新規シート';
+  ui.sidebarDialog.close('create');
+  await Promise.resolve();
+  assert.deepEqual(Array.from(ui.context.mutation), [
+    'createExplorerSheetInFolder',
+    'folder-1',
+    '新規シート',
+  ]);
 });
 
 test('説明ダイアログは閉じる操作だけを表示し、任意の内容も差し込める', async () => {

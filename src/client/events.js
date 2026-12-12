@@ -24,7 +24,7 @@ errorDetailsButton.addEventListener('click', () => {
 
 // 操作メニューと色パレットを往復します。
 showColorPaletteButton.addEventListener('click', openColorPalette);
-// フォルダのメニュー操作を、既存の作成フォームと保存処理へつなぎます。
+// フォルダのメニュー操作を、作成ダイアログと保存処理へつなぎます。
 menuFolderDeleteButton.addEventListener('click', () =>
   confirmMenuAction(
     'フォルダを削除',
@@ -39,9 +39,7 @@ menuFolderAddSheetButton.addEventListener('click', () => {
     (item) => item.dataset.folderId === String(target.id),
   );
   if (!add) return focusMenuTrigger(target);
-  const form = add.closest('.folder-section').querySelector('.create-sheet');
-  if (form.hidden) add.click();
-  else form.querySelector('input').focus();
+  add.click();
 });
 menuFolderRenameButton.addEventListener('click', () => {
   const folder = currentState.folders.find((item) => item.id === menuTarget.id);
@@ -152,11 +150,6 @@ document
     if (event.target.closest('button')) return;
     toggleUnassignedButton.click();
   });
-
-// 新規シート名の入力中に届いた変更は、入力を閉じてから反映します。
-document.addEventListener('focusout', () => {
-  setTimeout(applyPendingRemoteState, 0);
-});
 
 // 表示中のサイドバーを定期更新し、戻ってきた際にも即時に確認します。
 setInterval(() => {

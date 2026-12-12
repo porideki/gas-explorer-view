@@ -28,13 +28,7 @@ function focusMenuTrigger(target) {
 
 // 入力やメニュー操作を終えたら、保留した最新状態を反映します。
 function applyPendingRemoteState() {
-  if (
-    pendingRemoteState &&
-    !busy &&
-    !sidebarDialog.open &&
-    contextMenu.hidden &&
-    !document.querySelector('.create-sheet:not([hidden])')
-  )
+  if (pendingRemoteState && !busy && !sidebarDialog.open && contextMenu.hidden)
     render(pendingRemoteState);
 }
 

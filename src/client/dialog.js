@@ -16,11 +16,12 @@ function openSidebarDialog({
   dialogContent.replaceChildren(...(content ? [content] : []));
 
   // 用途ごとの操作ボタンを作り、キャンセルを先頭に置けば初期フォーカス先にします。
-  const buttons = actions.map(({ value, label }) => {
+  const buttons = actions.map(({ value, label, formNoValidate = false }) => {
     const button = document.createElement('button');
     button.type = 'submit';
     button.value = value;
     button.textContent = label;
+    button.formNoValidate = formNoValidate;
     return button;
   });
   dialogActions.replaceChildren(...buttons);
@@ -46,4 +47,42 @@ function openSidebarDialog({
     );
     sidebarDialog.showModal();
   });
+}
+
+/** フォルダ内に作るシート名をダイアログで受け取り、確定時だけ保存します。 */
+function openCreateSheetDialog(folder, returnFocus) {
+  if (busy) return;
+
+  // 入力欄を共通ダイアログの操作フォームに関連付け、空欄を送信できないようにします。
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.maxLength = 100;
+  input.required = true;
+  input.pattern = '.*\\S.*';
+  input.title = 'シート名を入力してください';
+  input.placeholder = '新しいシート名';
+  input.setAttribute('aria-label', folder.name + ' の新しいシート名');
+  input.setAttribute('form', 'dialog-actions');
+  input.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    dialogActions.requestSubmit(
+      dialogActions.querySelector('[value="create"]'),
+    );
+  });
+
+  // キャンセルと Escape は保存せず、作成時のみ現在の入力値を送ります。
+  openSidebarDialog({
+    title: '新しいシートを作成',
+    content: input,
+    actions: [
+      { value: 'cancel', label: 'キャンセル', formNoValidate: true },
+      { value: 'create', label: '作成' },
+    ],
+    returnFocus,
+  }).then((action) => {
+    if (action === 'create')
+      mutate('createExplorerSheetInFolder', folder.id, input.value);
+  });
+  input.focus();
 }

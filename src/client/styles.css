@@ -462,22 +462,6 @@ button.sheet:disabled {
   font-size: 19px;
   line-height: 1;
 }
-.create-sheet {
-  display: flex;
-  gap: 6px;
-  margin: 5px 0 5px 12px;
-}
-.create-sheet[hidden] {
-  display: none;
-}
-.create-sheet input {
-  width: 100%;
-  min-width: 0;
-}
-.create-sheet button {
-  white-space: nowrap;
-}
-
 /* エラーの通知を区別し、通知欄の高さは操作中も一定に保ちます。 */
 #status[role='alert'] {
   color: #b3261e;

@@ -60,7 +60,9 @@ function render(state) {
       '<svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>';
     add.setAttribute('aria-label', folder.name + ' に新しいシートを作成');
     add.dataset.folderId = folder.id;
+    add.dataset.dialogFocusKey = 'folder-add:' + folder.id;
     add.title = '新しいシートを作成';
+    add.addEventListener('click', () => openCreateSheetDialog(folder, add));
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'icon-button plain-button folder-remove';
@@ -106,39 +108,6 @@ function render(state) {
     bindDropTarget(list, list, folder.id);
     bindDropTarget(heading, list, folder.id);
 
-    // フォルダの追加ボタンから、新しいシートの名前を入力します。
-    const createSheetForm = document.createElement('form');
-    createSheetForm.className = 'create-sheet';
-    createSheetForm.hidden = true;
-    const sheetName = document.createElement('input');
-    sheetName.type = 'text';
-    sheetName.maxLength = 100;
-    sheetName.required = true;
-    sheetName.placeholder = '新しいシート名';
-    sheetName.setAttribute('aria-label', folder.name + ' の新しいシート名');
-    const submitSheet = document.createElement('button');
-    submitSheet.type = 'submit';
-    submitSheet.textContent = '作成';
-    const cancelSheet = document.createElement('button');
-    cancelSheet.type = 'button';
-    cancelSheet.textContent = '取消';
-    cancelSheet.addEventListener('click', () => {
-      createSheetForm.hidden = true;
-      sheetName.value = '';
-      add.focus();
-    });
-    createSheetForm.addEventListener('submit', (event) => {
-      event.preventDefault();
-      if (!busy)
-        mutate('createExplorerSheetInFolder', folder.id, sheetName.value);
-    });
-    createSheetForm.append(sheetName, submitSheet, cancelSheet);
-    add.addEventListener('click', () => {
-      createSheetForm.hidden = !createSheetForm.hidden;
-      if (createSheetForm.hidden) sheetName.value = '';
-      else sheetName.focus();
-    });
-    section.append(createSheetForm);
     foldersElement.append(section);
   });
   state.unassignedSheetIds.forEach((id) => {
