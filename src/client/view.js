@@ -59,6 +59,7 @@ function render(state) {
     add.innerHTML =
       '<svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>';
     add.setAttribute('aria-label', folder.name + ' に新しいシートを作成');
+    add.dataset.folderId = folder.id;
     add.title = '新しいシートを作成';
     const remove = document.createElement('button');
     remove.type = 'button';

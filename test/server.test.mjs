@@ -262,6 +262,32 @@ test('フォルダへの追加、移動、除外とシートへの移動', () =>
   assert.equal(getLockCount(), 0);
 });
 
+test('フォルダ名の変更で所属と表示順を維持する', () => {
+  const { context, properties, getLockCount } = createContext();
+
+  // 名前だけを前後の空白を除いて保存し、同じフォルダの所属を維持します。
+  context.createExplorerFolder('業務');
+  context.addExplorerSheetToFolder('folder-1', 10);
+  const renamed = context.renameExplorerFolder('folder-1', '  新しい業務  ');
+  assert.equal(renamed.folders[0].name, '新しい業務');
+  assert.deepEqual(Array.from(renamed.folders[0].sheetIds), [10]);
+  assert.equal(
+    JSON.parse(properties.get('explorerFolders'))[0].name,
+    '新しい業務',
+  );
+
+  // 不正な名前と削除済みフォルダは保存せず、ロックを解放します。
+  assert.throws(
+    () => context.renameExplorerFolder('folder-1', '  '),
+    /フォルダ名/,
+  );
+  assert.throws(
+    () => context.renameExplorerFolder('missing', '別名'),
+    /フォルダ/,
+  );
+  assert.equal(getLockCount(), 0);
+});
+
 test('フォルダ内に新規シートを作成して所属を保存する', () => {
   const { context, sheets, properties, getLockCount } = createContext();
 
