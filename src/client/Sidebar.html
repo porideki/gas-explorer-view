@@ -28,6 +28,7 @@
           class="icon-button"
           type="button"
           aria-label="フォルダを追加"
+          aria-haspopup="dialog"
           title="フォルダを追加"
         >
           <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -48,17 +49,6 @@
           </svg>
         </button>
       </header>
-      <form id="create-folder" hidden>
-        <input
-          id="folder-name"
-          type="text"
-          maxlength="100"
-          required
-          placeholder="フォルダ名"
-          aria-label="フォルダ名"
-        />
-        <button type="submit">フォルダを追加</button>
-      </form>
       <div id="folders"></div>
       <section id="unassigned-section" class="folder-section">
         <div class="folder-heading">

@@ -1,8 +1,6 @@
 // 画面要素と通信状態を保持します。
 const foldersElement = document.getElementById('folders');
 const unassignedElement = document.getElementById('unassigned');
-const createForm = document.getElementById('create-folder');
-const folderName = document.getElementById('folder-name');
 const showCreateFolderButton = document.getElementById('show-create-folder');
 const toggleUnassignedButton = document.getElementById('toggle-unassigned');
 const status = document.getElementById('status');

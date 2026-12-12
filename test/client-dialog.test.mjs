@@ -81,6 +81,7 @@ function createDialogContext() {
       querySelectorAll: () => focusCandidates,
     },
     refreshButton: returnFocus,
+    showCreateFolderButton: returnFocus,
     applyPendingRemoteState: () => applyPending(),
     busy: false,
     mutate: (...args) => {
@@ -198,6 +199,40 @@ test('シート作成ダイアログは入力を検証し、作成時だけ保�
     'createExplorerSheetInFolder',
     'folder-1',
     '新規シート',
+  ]);
+});
+
+test('フォルダ作成ダイアログは入力を検証し、作成時だけ保存する', async () => {
+  const ui = createDialogContext();
+
+  // フォルダ名を入力するまでは作成できず、Enter は作成操作へ進めます。
+  ui.context.openCreateFolderDialog();
+  const input = ui.getCreatedInput();
+  assert.equal(ui.dialogTitle.textContent, '新しいフォルダを作成');
+  assert.equal(input.required, true);
+  assert.equal(input.maxLength, 100);
+  assert.equal(input.pattern, '.*\\S.*');
+  assert.equal(input.form, 'dialog-actions');
+  assert.equal(input.focused, true);
+  assert.equal(ui.dialogActions.children[0].formNoValidate, true);
+  input.listeners.get('keydown')({
+    key: 'Enter',
+    isComposing: false,
+    preventDefault() {},
+  });
+  assert.equal(ui.getSubmittedButton().value, 'create');
+
+  // キャンセルでは作成せず、次に確定した名前だけを保存します。
+  ui.sidebarDialog.close('cancel');
+  await Promise.resolve();
+  assert.equal(ui.context.mutation, undefined);
+  ui.context.openCreateFolderDialog();
+  ui.getCreatedInput().value = '新規フォルダ';
+  ui.sidebarDialog.close('create');
+  await Promise.resolve();
+  assert.deepEqual(Array.from(ui.context.mutation), [
+    'createExplorerFolder',
+    '新規フォルダ',
   ]);
 });
 

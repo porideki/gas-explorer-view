@@ -1,15 +1,6 @@
 // フォルダの作成と一覧の手動更新を操作に結び付けます。
-createForm.addEventListener('submit', (event) => {
-  event.preventDefault();
-  if (!busy) {
-    mutate('createExplorerFolder', folderName.value);
-    folderName.value = '';
-    createForm.hidden = true;
-  }
-});
 showCreateFolderButton.addEventListener('click', () => {
-  createForm.hidden = !createForm.hidden;
-  if (!createForm.hidden) folderName.focus();
+  openCreateFolderDialog();
 });
 refreshButton.addEventListener('click', () => refresh());
 
