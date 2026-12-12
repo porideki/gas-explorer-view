@@ -60,9 +60,10 @@ function openContextMenu(kind, id, label, color, x, y) {
   contextMenuTitle.textContent = label;
   menuColorSwatch.style.setProperty('--selected-color', color || '#ffffff');
   // シートの操作可否は現在表示中の状態から求めます。
-  const sheetIndex =
-    currentState?.sheets.findIndex((sheet) => sheet.id === id) ?? -1;
-  const sheet = kind === 'sheet' ? currentState?.sheets[sheetIndex] : undefined;
+  const sheet =
+    kind === 'sheet'
+      ? currentState?.sheets.find((item) => item.id === id)
+      : undefined;
   sheetActions.hidden = kind !== 'sheet';
   sheetActionsAfterColor.hidden = kind !== 'sheet';
   if (sheet) {
@@ -75,9 +76,6 @@ function openContextMenu(kind, id, label, color, x, y) {
     menuHideButton.disabled =
       !sheet.hidden &&
       currentState.sheets.filter((item) => !item.hidden).length < 2;
-    menuMoveLeftButton.disabled = sheet.hidden || sheetIndex === 0;
-    menuMoveRightButton.disabled =
-      sheet.hidden || sheetIndex === currentState.sheets.length - 1;
   }
   palettePanel.hidden = true;
   actionPanel.hidden = false;

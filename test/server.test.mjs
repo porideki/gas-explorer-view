@@ -180,10 +180,10 @@ test('シートの複製と名前変更をフォルダの表示順に反映す�
   assert.throws(() => context.renameExplorerSheet(copyId, '概要'));
 });
 
-test('シートの保護、非表示、左右のタブ移動を反映する', () => {
+test('シートの保護と非表示を反映する', () => {
   const { context, sheets } = createContext();
 
-  // 保護と再表示を変更し、タブ移動後も選択中のシートを保ちます。
+  // 保護と再表示を変更します。
   assert.equal(
     context.setExplorerSheetProtected(10, true).sheets[0].protected,
     true,
@@ -204,9 +204,7 @@ test('シートの保護、非表示、左右のタブ移動を反映する', ()
       .sheets.find((sheet) => sheet.id === 30).hidden,
     false,
   );
-  assert.equal(context.moveExplorerSheetTab(30, -1).sheets[1].id, 30);
   assert.equal(context.getExplorerState().activeSheetId, 10);
-  assert.equal(context.moveExplorerSheetTab(30, 1).sheets[2].id, 30);
   assert.deepEqual(
     sheets.map((sheet) => sheet.id),
     [10, 20, 30],

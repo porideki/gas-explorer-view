@@ -221,27 +221,3 @@ function setExplorerSheetHidden(
   else sheet.showSheet();
   return getExplorerState();
 }
-
-/** メインビューのタブ順でシートを左右に一つ動かします。 */
-function moveExplorerSheetTab(
-  sheetId: number,
-  direction: number,
-): ExplorerState {
-  // 移動対象を一時的にアクティブにし、元の選択シートを戻します。
-  if (direction !== -1 && direction !== 1)
-    throw new Error('移動方向が正しくありません。');
-  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = findExplorerSheet(sheetId);
-  const targetIndex = sheet.getIndex() + direction;
-  if (targetIndex < 1 || targetIndex > spreadsheet.getSheets().length) {
-    throw new Error('これ以上移動できません。');
-  }
-  const previous = spreadsheet.getActiveSheet();
-  spreadsheet.setActiveSheet(sheet);
-  try {
-    spreadsheet.moveActiveSheet(targetIndex);
-  } finally {
-    if (previous.getSheetId() !== sheetId) spreadsheet.setActiveSheet(previous);
-  }
-  return getExplorerState();
-}

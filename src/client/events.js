@@ -67,12 +67,6 @@ menuHideButton.addEventListener('click', () => {
   const sheet = currentState.sheets.find((item) => item.id === menuTarget.id);
   mutate('setExplorerSheetHidden', sheet.id, !sheet.hidden);
 });
-menuMoveRightButton.addEventListener('click', () =>
-  mutate('moveExplorerSheetTab', menuTarget.id, 1),
-);
-menuMoveLeftButton.addEventListener('click', () =>
-  mutate('moveExplorerSheetTab', menuTarget.id, -1),
-);
 backToMenuButton.addEventListener('click', () => {
   palettePanel.hidden = true;
   actionPanel.hidden = false;

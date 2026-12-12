@@ -422,10 +422,6 @@ button.sheet:hover {
   color: #9aa0a6;
   background: #fff;
 }
-.menu-separator {
-  margin: 5px 8px;
-  border-top: 1px solid #dadce0;
-}
 .sidebar-dialog #dialog-content input {
   width: 100%;
   margin-bottom: 12px;
