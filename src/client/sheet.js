@@ -43,13 +43,24 @@ function createSheetItem(sheet) {
   // アイコンを名前の外へ出し、残り幅を名前に渡してメニューの直前へ配置します。
   if (sheet.hidden) {
     const hiddenIcon = document.createElement('span');
-    hiddenIcon.className = 'hidden-sheet-icon';
+    hiddenIcon.className = 'sheet-state-icon hidden-sheet-icon';
     hiddenIcon.setAttribute('role', 'img');
     hiddenIcon.setAttribute('aria-label', '非表示');
     hiddenIcon.title = '非表示';
     hiddenIcon.innerHTML =
       '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10.6 5.2A10.7 10.7 0 0 1 12 5c5.3 0 9.3 4.3 10 7a11.7 11.7 0 0 1-3.3 5.1M6.1 6.1A11.7 11.7 0 0 0 2 12c.7 2.7 4.7 7 10 7 1.5 0 2.9-.3 4.2-.9M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>';
     item.append(hiddenIcon);
+  }
+  // 保護状態もシート名の右側へ示し、非表示なら目のアイコンと並べます。
+  if (sheet.protected) {
+    const protectedIcon = document.createElement('span');
+    protectedIcon.className = 'sheet-state-icon protected-sheet-icon';
+    protectedIcon.setAttribute('role', 'img');
+    protectedIcon.setAttribute('aria-label', '保護中');
+    protectedIcon.title = '保護中';
+    protectedIcon.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+    item.append(protectedIcon);
   }
   item.append(
     createMenuTrigger(

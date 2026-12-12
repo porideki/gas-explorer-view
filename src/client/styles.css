@@ -318,14 +318,14 @@ button.sheet:hover {
 button.sheet:disabled {
   pointer-events: none;
 }
-/* 名前の残り幅を使い、非表示アイコンをメニューの直前に固定します。 */
-.hidden-sheet-icon {
+/* シート状態のアイコンを名前とメニューの間に並べます。 */
+.sheet-state-icon {
   display: inline-flex;
   flex: none;
   width: 17px;
   height: 17px;
 }
-.hidden-sheet-icon svg {
+.sheet-state-icon svg {
   width: 100%;
   height: 100%;
   fill: none;

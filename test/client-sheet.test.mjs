@@ -49,8 +49,47 @@ test('非表示シートの名前は文字として描画し、目のアイコ�
   assert.equal(row.dataset.hidden, 'true');
   assert.equal(row.children[1].tagName, 'span');
   assert.equal(row.children[1].textContent, '非表示シート');
-  assert.equal(row.children[2].className, 'hidden-sheet-icon');
+  assert.equal(row.children[2].className, 'sheet-state-icon hidden-sheet-icon');
   assert.equal(row.children[2].attributes['aria-label'], '非表示');
+  assert.equal(row.children[3].className, 'menu-trigger');
+});
+
+test('保護シートの錠アイコンを目のアイコンと横並びにする', () => {
+  const context = createSheetContext();
+
+  // 両方の状態を持つシートでは、名前、目、錠、メニューの順に並べます。
+  const row = context.createSheetItem({
+    id: 20,
+    name: '保護された非表示シート',
+    hidden: true,
+    protected: true,
+    color: null,
+  });
+  assert.equal(row.children[2].className, 'sheet-state-icon hidden-sheet-icon');
+  assert.equal(
+    row.children[3].className,
+    'sheet-state-icon protected-sheet-icon',
+  );
+  assert.equal(row.children[3].attributes['aria-label'], '保護中');
+  assert.equal(row.children[4].className, 'menu-trigger');
+});
+
+test('表示中の保護シートにも錠アイコンを表示する', () => {
+  const context = createSheetContext();
+
+  // 表示中のシートでは名前とメニューの間に錠だけを置きます。
+  const row = context.createSheetItem({
+    id: 10,
+    name: '保護されたシート',
+    hidden: false,
+    protected: true,
+    color: null,
+  });
+  assert.equal(row.children[1].tagName, 'button');
+  assert.equal(
+    row.children[2].className,
+    'sheet-state-icon protected-sheet-icon',
+  );
   assert.equal(row.children[3].className, 'menu-trigger');
 });
 
