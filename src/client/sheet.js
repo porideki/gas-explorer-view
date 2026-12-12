@@ -4,6 +4,7 @@ function createSheetItem(sheet) {
   item.className = 'sheet-row';
   item.dataset.sheetId = String(sheet.id);
   item.dataset.hidden = String(sheet.hidden);
+  item.dataset.active = String(sheet.id === currentState.activeSheetId);
   applyItemColors(item, sheet.color);
   item.addEventListener('contextmenu', (event) => {
     event.preventDefault();
