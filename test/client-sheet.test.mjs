@@ -49,6 +49,7 @@ test('非表示シートの名前は文字として描画し、目のアイコ�
   assert.equal(row.dataset.hidden, 'true');
   assert.equal(row.children[1].tagName, 'span');
   assert.equal(row.children[1].textContent, '非表示シート');
+  assert.equal(row.children[1].title, '非表示シート');
   assert.equal(row.children[2].className, 'sheet-state-icon hidden-sheet-icon');
   assert.equal(row.children[2].attributes['aria-label'], '非表示');
   assert.equal(row.children[3].className, 'menu-trigger');
@@ -104,5 +105,6 @@ test('表示シートの名前は移動できるボタンのままにする', ()
     color: null,
   });
   assert.equal(row.children[1].tagName, 'button');
+  assert.equal(row.children[1].title, '表示シート');
   assert.equal(row.children[2].className, 'menu-trigger');
 });
