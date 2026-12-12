@@ -64,6 +64,7 @@ function openContextMenu(kind, id, label, color, x, y) {
       ? currentState?.sheets.find((item) => item.id === id)
       : undefined;
   sheetActions.hidden = kind !== 'sheet';
+  folderActions.hidden = kind !== 'folder';
   sheetActionsAfterColor.hidden = kind !== 'sheet';
   if (sheet) {
     menuProtectButton.textContent = sheet.protected
@@ -81,18 +82,18 @@ function openContextMenu(kind, id, label, color, x, y) {
   contextMenu.dataset.view = 'actions';
   contextMenu.hidden = false;
   positionContextMenu();
-  (kind === 'sheet' ? menuDeleteButton : showColorPaletteButton).focus();
+  (kind === 'sheet' ? menuDeleteButton : menuFolderDeleteButton).focus();
 }
 
-// メニューの対象シートと現在のボタンを保持し、入力ダイアログを開きます。
-function openSheetInputDialog(
+// メニューの対象と現在のボタンを保持し、入力ダイアログを開きます。
+function openMenuInputDialog(
   title,
   message,
   initialValue,
   actionLabel,
   onSubmit,
 ) {
-  if (!menuTarget || menuTarget.kind !== 'sheet') return;
+  if (!menuTarget) return;
   const target = closeContextMenu();
   const input = document.createElement('input');
   input.type = 'text';
@@ -116,9 +117,9 @@ function openSheetInputDialog(
   input.select();
 }
 
-// シートに対する確認付き操作を、既存のダイアログから実行します。
-function confirmSheetAction(title, message, actionLabel, method, ...args) {
-  if (!menuTarget || menuTarget.kind !== 'sheet') return;
+// メニューに対する確認付き操作を、共通ダイアログから実行します。
+function confirmMenuAction(title, message, actionLabel, method, ...args) {
+  if (!menuTarget) return;
   const target = closeContextMenu();
   openSidebarDialog({
     title,

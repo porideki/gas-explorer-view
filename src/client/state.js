@@ -21,10 +21,16 @@ const contextMenuTitle = document.getElementById('context-menu-title');
 const paletteTitle = document.getElementById('palette-title');
 const showColorPaletteButton = document.getElementById('show-color-palette');
 const sheetActions = document.getElementById('sheet-actions');
+const folderActions = document.getElementById('folder-actions');
 const sheetActionsAfterColor = document.getElementById(
   'sheet-actions-after-color',
 );
 const menuDeleteButton = document.getElementById('menu-delete');
+const menuFolderDeleteButton = document.getElementById('menu-folder-delete');
+const menuFolderAddSheetButton = document.getElementById(
+  'menu-folder-add-sheet',
+);
+const menuFolderRenameButton = document.getElementById('menu-folder-rename');
 const menuDuplicateButton = document.getElementById('menu-duplicate');
 const menuCopyToButton = document.getElementById('menu-copy-to');
 const menuRenameButton = document.getElementById('menu-rename');

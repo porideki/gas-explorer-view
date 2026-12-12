@@ -17,6 +17,27 @@ function createExplorerFolder(name: string): ExplorerState {
   return getExplorerState();
 }
 
+/** フォルダ名を変更し、所属シートと表示順を維持します。 */
+function renameExplorerFolder(folderId: string, name: string): ExplorerState {
+  // 作成時と同じ条件で名前を検証し、対象のフォルダだけを書き換えます。
+  const normalized = typeof name === 'string' ? name.trim() : '';
+  if (!normalized || normalized.length > 100) {
+    throw new Error('フォルダ名は1～100文字で入力してください。');
+  }
+  const lock = LockService.getDocumentLock();
+  lock.waitLock(10000);
+  try {
+    const folders = readExplorerFolders();
+    const folder = folders.find((item) => item.id === folderId);
+    if (!folder) throw new Error('フォルダが見つかりません。');
+    folder.name = normalized;
+    writeExplorerFolders(folders);
+  } finally {
+    lock.releaseLock();
+  }
+  return getExplorerState();
+}
+
 /** フォルダの彩色を保存し、全利用者に共有します。 */
 function setExplorerFolderColor(
   folderId: string,

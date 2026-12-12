@@ -24,9 +24,38 @@ errorDetailsButton.addEventListener('click', () => {
 
 // 操作メニューと色パレットを往復します。
 showColorPaletteButton.addEventListener('click', openColorPalette);
+// フォルダのメニュー操作を、既存の作成フォームと保存処理へつなぎます。
+menuFolderDeleteButton.addEventListener('click', () =>
+  confirmMenuAction(
+    'フォルダを削除',
+    menuTarget.label + 'を削除しますか？中のシートは未分類へ移動します。',
+    '削除',
+    'deleteExplorerFolder',
+  ),
+);
+menuFolderAddSheetButton.addEventListener('click', () => {
+  const target = closeContextMenu();
+  const add = Array.from(document.querySelectorAll('.folder-add')).find(
+    (item) => item.dataset.folderId === String(target.id),
+  );
+  if (!add) return focusMenuTrigger(target);
+  const form = add.closest('.folder-section').querySelector('.create-sheet');
+  if (form.hidden) add.click();
+  else form.querySelector('input').focus();
+});
+menuFolderRenameButton.addEventListener('click', () => {
+  const folder = currentState.folders.find((item) => item.id === menuTarget.id);
+  openMenuInputDialog(
+    'フォルダ名を変更',
+    '',
+    folder.name,
+    '変更',
+    (id, value) => mutate('renameExplorerFolder', id, value),
+  );
+});
 // シートメニューの各操作を、対象 ID を保持したままサーバーへ送ります。
 menuDeleteButton.addEventListener('click', () =>
-  confirmSheetAction(
+  confirmMenuAction(
     'シートを削除',
     menuTarget.label + 'を削除しますか？',
     '削除',
@@ -37,7 +66,7 @@ menuDuplicateButton.addEventListener('click', () =>
   mutate('duplicateExplorerSheet', menuTarget.id),
 );
 menuCopyToButton.addEventListener('click', () =>
-  openSheetInputDialog(
+  openMenuInputDialog(
     '別のブックにコピー',
     'コピー先のスプレッドシートの URL または ID を入力してください。',
     '',
@@ -47,13 +76,13 @@ menuCopyToButton.addEventListener('click', () =>
 );
 menuRenameButton.addEventListener('click', () => {
   const sheet = currentState.sheets.find((item) => item.id === menuTarget.id);
-  openSheetInputDialog('名前を変更', '', sheet.name, '変更', (id, value) =>
+  openMenuInputDialog('名前を変更', '', sheet.name, '変更', (id, value) =>
     mutate('renameExplorerSheet', id, value),
   );
 });
 menuProtectButton.addEventListener('click', () => {
   const sheet = currentState.sheets.find((item) => item.id === menuTarget.id);
-  confirmSheetAction(
+  confirmMenuAction(
     sheet.protected ? '保護を解除' : 'シートを保護',
     sheet.protected
       ? 'このシートの保護を解除しますか？'
