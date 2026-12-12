@@ -279,8 +279,9 @@ button.context-menu-action:hover {
   fill: currentColor;
   pointer-events: none;
 }
+/* 長いシート名は操作ボタンの幅を残し、フォルダ名と同じ省略表示にします。 */
 .sheet {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   margin: 0;
   padding: 3px 0;
@@ -288,7 +289,9 @@ button.context-menu-action:hover {
   background: transparent;
   color: inherit;
   text-align: left;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 16px;
   font-weight: 700;
 }

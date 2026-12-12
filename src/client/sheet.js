@@ -36,6 +36,7 @@ function createSheetItem(sheet) {
   }
   label.className = 'sheet';
   label.textContent = sheet.name;
+  label.title = sheet.name;
   if (sheet.id === currentState.activeSheetId)
     label.setAttribute('aria-current', 'true');
   item.append(handle, label);
