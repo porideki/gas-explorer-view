@@ -220,11 +220,24 @@ button.context-menu-action:hover {
 /* 色バーの有無にかかわらず、ハンドルとシート名の開始位置を揃えます。 */
 .sheet-row {
   display: flex;
+  position: relative;
   align-items: center;
   min-height: 27px;
   gap: 6px;
   padding-left: 8px;
   padding-right: 7px;
+}
+/* 一覧の左余白に表示中のシートを示すドットを置きます。 */
+.sheet-row[data-active='true']::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -8px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #444;
+  transform: translateY(-50%);
 }
 /* シート名へのホバーも行全体の背景で示します。 */
 .sheet-row:hover {
@@ -236,6 +249,10 @@ button.context-menu-action:hover {
   border-left: 4px solid var(--item-outline);
   background: var(--item-fill);
   color: #3c4043;
+}
+/* 色バーの幅を差し引き、色なしの行とドットの位置を揃えます。 */
+.sheet-row[data-colored='true'][data-active='true']::before {
+  left: -12px;
 }
 .sheet-row[data-colored='true']:hover {
   background: var(--item-hover);
