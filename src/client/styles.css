@@ -500,3 +500,14 @@ button.sheet:disabled {
   justify-content: flex-end;
   gap: 8px;
 }
+
+/* メインビューに合わせ、補助操作は緑の文字、確定操作は緑の背景にします。 */
+.sidebar-dialog #dialog-actions button {
+  background: #fff;
+  color: #146c2e;
+}
+.sidebar-dialog #dialog-actions button.dialog-primary {
+  border-color: #146c2e;
+  background: #146c2e;
+  color: #fff;
+}

@@ -138,6 +138,8 @@ test('削除確認は選択結果を返し、キャンセルと Escape を区別
       { value: 'delete', textContent: '削除' },
     ],
   );
+  assert.equal(ui.dialogActions.children[0].className, undefined);
+  assert.equal(ui.dialogActions.children[1].className, 'dialog-primary');
   ui.sidebarDialog.close('delete');
   assert.equal(await deleted, 'delete');
   assert.equal(ui.getFocusedCount(), 1);
@@ -172,6 +174,7 @@ test('シート作成ダイアログは入力を検証し、作成時だけ保�
   assert.equal(input.form, 'dialog-actions');
   assert.equal(input.focused, true);
   assert.equal(ui.dialogActions.children[0].formNoValidate, true);
+  assert.equal(ui.dialogActions.children[1].className, 'dialog-primary');
   let prevented = false;
   input.listeners.get('keydown')({
     key: 'Enter',
@@ -210,6 +213,7 @@ test('説明ダイアログは閉じる操作だけを表示し、任意の内�
   });
   assert.equal(ui.dialogActions.children.length, 1);
   assert.equal(ui.dialogActions.children[0].textContent, '閉じる');
+  assert.equal(ui.dialogActions.children[0].className, undefined);
   assert.equal(ui.dialogContent.children[0], content);
   ui.sidebarDialog.close('close');
   assert.equal(await closed, 'close');
