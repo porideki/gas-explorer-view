@@ -20,6 +20,18 @@ const palettePanel = document.getElementById('palette-panel');
 const contextMenuTitle = document.getElementById('context-menu-title');
 const paletteTitle = document.getElementById('palette-title');
 const showColorPaletteButton = document.getElementById('show-color-palette');
+const sheetActions = document.getElementById('sheet-actions');
+const sheetActionsAfterColor = document.getElementById(
+  'sheet-actions-after-color',
+);
+const menuDeleteButton = document.getElementById('menu-delete');
+const menuDuplicateButton = document.getElementById('menu-duplicate');
+const menuCopyToButton = document.getElementById('menu-copy-to');
+const menuRenameButton = document.getElementById('menu-rename');
+const menuProtectButton = document.getElementById('menu-protect');
+const menuHideButton = document.getElementById('menu-hide');
+const menuMoveRightButton = document.getElementById('menu-move-right');
+const menuMoveLeftButton = document.getElementById('menu-move-left');
 const menuColorSwatch = document.getElementById('menu-color-swatch');
 const backToMenuButton = document.getElementById('back-to-menu');
 const colorGrid = document.getElementById('color-grid');

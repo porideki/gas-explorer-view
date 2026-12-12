@@ -14,24 +14,75 @@ function createContext() {
   ];
   let active = sheets[0];
   let nextSheetId = 40;
+  const copiedTargets = [];
+  const sheetApi = (sheet) => ({
+    getSheetId: () => sheet.id,
+    getName: () => sheet.name,
+    setName: (name) => {
+      if (sheets.some((item) => item !== sheet && item.name === name))
+        throw new Error('同じ名前のシートが存在します。');
+      sheet.name = name;
+    },
+    getIndex: () => sheets.indexOf(sheet) + 1,
+    isSheetHidden: () => sheet.hidden,
+    hideSheet: () => {
+      sheet.hidden = true;
+    },
+    showSheet: () => {
+      sheet.hidden = false;
+    },
+    getProtections: () =>
+      sheet.protected
+        ? [
+            {
+              canEdit: () => true,
+              remove: () => {
+                sheet.protected = false;
+              },
+            },
+          ]
+        : [],
+    protect: () => {
+      sheet.protected = true;
+      return {
+        addEditor() {},
+        getEditors: () => [],
+        removeEditors() {},
+        canDomainEdit: () => false,
+      };
+    },
+    copyTo: (target) => {
+      if (target !== spreadsheet) {
+        copiedTargets.push({ sourceId: sheet.id, target });
+        return sheetApi({ ...sheet, id: nextSheetId++ });
+      }
+      const copy = {
+        ...sheet,
+        id: nextSheetId++,
+        name: `Copy of ${sheet.name}`,
+      };
+      sheets.push(copy);
+      return sheetApi(copy);
+    },
+    getTabColor: () => (sheet.themeColor ? '#654321' : sheet.color),
+    getTabColorObject: () => {
+      throw new Error('オブジェクトのタイプが「RgbColor」ではありません。');
+    },
+    setTabColorObject: (color) => {
+      sheet.color = color?.asRgbColor().asHexString() ?? null;
+      sheet.themeColor = false;
+    },
+  });
   const spreadsheet = {
-    getSheets: () =>
-      sheets.map((sheet) => ({
-        getSheetId: () => sheet.id,
-        getName: () => sheet.name,
-        isSheetHidden: () => sheet.hidden,
-        getTabColor: () => (sheet.themeColor ? '#654321' : sheet.color),
-        getTabColorObject: () => {
-          throw new Error('オブジェクトのタイプが「RgbColor」ではありません。');
-        },
-        setTabColorObject: (color) => {
-          sheet.color = color?.asRgbColor().asHexString() ?? null;
-          sheet.themeColor = false;
-        },
-      })),
-    getActiveSheet: () => ({ getSheetId: () => active.id }),
+    getId: () => 'current-spreadsheet-id',
+    getSheets: () => sheets.map(sheetApi),
+    getActiveSheet: () => sheetApi(active),
     setActiveSheet: (sheet) => {
       active = sheets.find((item) => item.id === sheet.getSheetId());
+    },
+    moveActiveSheet: (index) => {
+      sheets.splice(sheets.indexOf(active), 1);
+      sheets.splice(index - 1, 0, active);
     },
     insertSheet: (name) => {
       if (sheets.some((sheet) => sheet.name === name)) {
@@ -56,6 +107,8 @@ function createContext() {
   const context = vm.createContext({
     SpreadsheetApp: {
       getActiveSpreadsheet: () => spreadsheet,
+      openById: (id) => ({ id }),
+      ProtectionType: { SHEET: 'SHEET' },
       newColor: () => ({
         setRgbColor(color) {
           this.color = color;
@@ -85,13 +138,100 @@ function createContext() {
       }),
     },
     Utilities: { getUuid: () => 'folder-1' },
+    Session: {
+      getEffectiveUser: () => ({ getEmail: () => 'current@example.com' }),
+    },
   });
   vm.runInContext(
     readFileSync(new URL('../dist/Code.js', import.meta.url), 'utf8'),
     context,
   );
-  return { context, sheets, properties, getLockCount: () => lockCount };
+  return {
+    context,
+    sheets,
+    properties,
+    copiedTargets,
+    getLockCount: () => lockCount,
+  };
 }
+
+test('シートの複製と名前変更をフォルダの表示順に反映する', () => {
+  const { context, sheets } = createContext();
+
+  // 元のシートの直後へ複製し、複製後の名前を変更できることを確認します。
+  context.createExplorerFolder('業務');
+  context.addExplorerSheetToFolder('folder-1', 10);
+  const copied = context.duplicateExplorerSheet(10);
+  assert.equal(copied.folders[0].sheetIds.length, 2);
+  assert.equal(copied.folders[0].sheetIds[0], 10);
+  const copyId = copied.folders[0].sheetIds[1];
+  assert.equal(copied.sheets[1].id, copyId);
+  assert.equal(copied.activeSheetId, 10);
+  assert.equal(
+    sheets.find((sheet) => sheet.id === copyId).name,
+    'Copy of 概要',
+  );
+  assert.equal(
+    context
+      .renameExplorerSheet(copyId, '概要の控え')
+      .sheets.find((sheet) => sheet.id === copyId).name,
+    '概要の控え',
+  );
+  assert.throws(() => context.renameExplorerSheet(copyId, '概要'));
+});
+
+test('シートの保護、非表示、左右のタブ移動を反映する', () => {
+  const { context, sheets } = createContext();
+
+  // 保護と再表示を変更し、タブ移動後も選択中のシートを保ちます。
+  assert.equal(
+    context.setExplorerSheetProtected(10, true).sheets[0].protected,
+    true,
+  );
+  assert.equal(
+    context.setExplorerSheetProtected(10, false).sheets[0].protected,
+    false,
+  );
+  assert.equal(
+    context
+      .setExplorerSheetHidden(30, true)
+      .sheets.find((sheet) => sheet.id === 30).hidden,
+    true,
+  );
+  assert.equal(
+    context
+      .setExplorerSheetHidden(30, false)
+      .sheets.find((sheet) => sheet.id === 30).hidden,
+    false,
+  );
+  assert.equal(context.moveExplorerSheetTab(30, -1).sheets[1].id, 30);
+  assert.equal(context.getExplorerState().activeSheetId, 10);
+  assert.equal(context.moveExplorerSheetTab(30, 1).sheets[2].id, 30);
+  assert.deepEqual(
+    sheets.map((sheet) => sheet.id),
+    [10, 20, 30],
+  );
+});
+
+test('別ブックへのコピーは宛先を検証し、元の構成を変更しない', () => {
+  const { context, copiedTargets } = createContext();
+
+  // URL からコピー先 ID を取り出し、現在のブックや無効な入力は拒否します。
+  const before = context.getExplorerState();
+  context.copyExplorerSheetToSpreadsheet(
+    10,
+    'https://docs.google.com/spreadsheets/d/abcdefghijklmnopqrstuvwxy/edit',
+  );
+  assert.equal(copiedTargets[0].target.id, 'abcdefghijklmnopqrstuvwxy');
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(context.getExplorerState())),
+    JSON.parse(JSON.stringify(before)),
+  );
+  assert.throws(() => context.copyExplorerSheetToSpreadsheet(10, 'invalid'));
+  assert.throws(() =>
+    context.copyExplorerSheetToSpreadsheet(10, 'current-spreadsheet-id'),
+  );
+});
 
 test('フォルダへの追加、移動、除外とシートへの移動', () => {
   const { context, getLockCount } = createContext();

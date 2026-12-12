@@ -59,12 +59,83 @@ function openContextMenu(kind, id, label, color, x, y) {
   menuAnchor = { x, y };
   contextMenuTitle.textContent = label;
   menuColorSwatch.style.setProperty('--selected-color', color || '#ffffff');
+  // シートの操作可否は現在表示中の状態から求めます。
+  const sheetIndex =
+    currentState?.sheets.findIndex((sheet) => sheet.id === id) ?? -1;
+  const sheet = kind === 'sheet' ? currentState?.sheets[sheetIndex] : undefined;
+  sheetActions.hidden = kind !== 'sheet';
+  sheetActionsAfterColor.hidden = kind !== 'sheet';
+  if (sheet) {
+    menuProtectButton.textContent = sheet.protected
+      ? 'シートの保護を解除'
+      : 'シートを保護';
+    menuHideButton.textContent = sheet.hidden
+      ? 'シートを再表示'
+      : 'シートを非表示';
+    menuHideButton.disabled =
+      !sheet.hidden &&
+      currentState.sheets.filter((item) => !item.hidden).length < 2;
+    menuMoveLeftButton.disabled = sheet.hidden || sheetIndex === 0;
+    menuMoveRightButton.disabled =
+      sheet.hidden || sheetIndex === currentState.sheets.length - 1;
+  }
   palettePanel.hidden = true;
   actionPanel.hidden = false;
   contextMenu.dataset.view = 'actions';
   contextMenu.hidden = false;
   positionContextMenu();
-  showColorPaletteButton.focus();
+  (kind === 'sheet' ? menuDeleteButton : showColorPaletteButton).focus();
+}
+
+// メニューの対象シートと現在のボタンを保持し、入力ダイアログを開きます。
+function openSheetInputDialog(
+  title,
+  message,
+  initialValue,
+  actionLabel,
+  onSubmit,
+) {
+  if (!menuTarget || menuTarget.kind !== 'sheet') return;
+  const target = closeContextMenu();
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = initialValue;
+  input.setAttribute('aria-label', title);
+  openSidebarDialog({
+    title,
+    message,
+    content: input,
+    actions: [
+      { value: 'cancel', label: 'キャンセル' },
+      { value: 'submit', label: actionLabel },
+    ],
+  }).then((action) => {
+    if (action === 'submit') {
+      menuTarget = target;
+      onSubmit(target.id, input.value);
+    } else focusMenuTrigger(target);
+  });
+  input.focus();
+  input.select();
+}
+
+// シートに対する確認付き操作を、既存のダイアログから実行します。
+function confirmSheetAction(title, message, actionLabel, method, ...args) {
+  if (!menuTarget || menuTarget.kind !== 'sheet') return;
+  const target = closeContextMenu();
+  openSidebarDialog({
+    title,
+    message,
+    actions: [
+      { value: 'cancel', label: 'キャンセル' },
+      { value: 'submit', label: actionLabel },
+    ],
+  }).then((action) => {
+    if (action === 'submit') {
+      menuTarget = target;
+      mutate(method, target.id, ...args);
+    } else focusMenuTrigger(target);
+  });
 }
 
 // メニューの対象種別に応じて、色の変更を既存の保存処理へ送ります。

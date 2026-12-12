@@ -24,6 +24,55 @@ errorDetailsButton.addEventListener('click', () => {
 
 // 操作メニューと色パレットを往復します。
 showColorPaletteButton.addEventListener('click', openColorPalette);
+// シートメニューの各操作を、対象 ID を保持したままサーバーへ送ります。
+menuDeleteButton.addEventListener('click', () =>
+  confirmSheetAction(
+    'シートを削除',
+    menuTarget.label + 'を削除しますか？',
+    '削除',
+    'deleteExplorerSheet',
+  ),
+);
+menuDuplicateButton.addEventListener('click', () =>
+  mutate('duplicateExplorerSheet', menuTarget.id),
+);
+menuCopyToButton.addEventListener('click', () =>
+  openSheetInputDialog(
+    '別のブックにコピー',
+    'コピー先のスプレッドシートの URL または ID を入力してください。',
+    '',
+    'コピー',
+    (id, value) => mutate('copyExplorerSheetToSpreadsheet', id, value),
+  ),
+);
+menuRenameButton.addEventListener('click', () => {
+  const sheet = currentState.sheets.find((item) => item.id === menuTarget.id);
+  openSheetInputDialog('名前を変更', '', sheet.name, '変更', (id, value) =>
+    mutate('renameExplorerSheet', id, value),
+  );
+});
+menuProtectButton.addEventListener('click', () => {
+  const sheet = currentState.sheets.find((item) => item.id === menuTarget.id);
+  confirmSheetAction(
+    sheet.protected ? '保護を解除' : 'シートを保護',
+    sheet.protected
+      ? 'このシートの保護を解除しますか？'
+      : '他の編集者による変更を制限しますか？',
+    sheet.protected ? '解除' : '保護',
+    'setExplorerSheetProtected',
+    !sheet.protected,
+  );
+});
+menuHideButton.addEventListener('click', () => {
+  const sheet = currentState.sheets.find((item) => item.id === menuTarget.id);
+  mutate('setExplorerSheetHidden', sheet.id, !sheet.hidden);
+});
+menuMoveRightButton.addEventListener('click', () =>
+  mutate('moveExplorerSheetTab', menuTarget.id, 1),
+);
+menuMoveLeftButton.addEventListener('click', () =>
+  mutate('moveExplorerSheetTab', menuTarget.id, -1),
+);
 backToMenuButton.addEventListener('click', () => {
   palettePanel.hidden = true;
   actionPanel.hidden = false;
