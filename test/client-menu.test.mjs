@@ -46,7 +46,6 @@ function createMenuContext() {
   const elements = new Map([
     ['context-menu', menu],
     ['sidebar-dialog', { open: false }],
-    ['create-folder', { addEventListener() {}, querySelector: () => ({}) }],
     [
       'refresh',
       {

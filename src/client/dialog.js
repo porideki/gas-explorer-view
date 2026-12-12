@@ -53,6 +53,43 @@ function openSidebarDialog({
   });
 }
 
+/** フォルダ名をダイアログで受け取り、作成を確定した場合だけ保存します。 */
+function openCreateFolderDialog() {
+  if (busy || sidebarDialog.open) return;
+
+  // フォルダ名を操作フォームに関連付け、空欄や空白だけの入力を防ぎます。
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.maxLength = 100;
+  input.required = true;
+  input.pattern = '.*\\S.*';
+  input.title = 'フォルダ名を入力してください';
+  input.placeholder = 'フォルダ名';
+  input.setAttribute('aria-label', 'フォルダ名');
+  input.setAttribute('form', 'dialog-actions');
+  input.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    dialogActions.requestSubmit(
+      dialogActions.querySelector('[value="create"]'),
+    );
+  });
+
+  // キャンセルと Escape は保存せず、作成時だけ入力した名前を送ります。
+  openSidebarDialog({
+    title: '新しいフォルダを作成',
+    content: input,
+    actions: [
+      { value: 'cancel', label: 'キャンセル', formNoValidate: true },
+      { value: 'create', label: '作成' },
+    ],
+    returnFocus: showCreateFolderButton,
+  }).then((action) => {
+    if (action === 'create') mutate('createExplorerFolder', input.value);
+  });
+  input.focus();
+}
+
 /** フォルダ内に作るシート名をダイアログで受け取り、確定時だけ保存します。 */
 function openCreateSheetDialog(folder, returnFocus) {
   if (busy) return;

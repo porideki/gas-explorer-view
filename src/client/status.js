@@ -2,7 +2,6 @@
 function setBusy(value) {
   busy = value;
   refreshButton.disabled = value;
-  createForm.querySelector('button').disabled = value;
   document
     .querySelectorAll(
       'button.sheet, .create-sheet button, .create-sheet input, .remove-sheet, .folder-add, .folder-remove, .menu-trigger, #show-create-folder',

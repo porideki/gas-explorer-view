@@ -130,22 +130,6 @@ button.context-menu-action:hover {
   width: 20px;
   height: 20px;
 }
-#create-folder {
-  display: flex;
-  gap: 6px;
-  margin: -4px 0 14px;
-}
-#create-folder[hidden] {
-  display: none;
-}
-#folder-name {
-  width: 100%;
-  min-width: 0;
-}
-#create-folder button {
-  white-space: nowrap;
-}
-
 /* フォルダ見出しの枠と、配下のシートの字下げを設定します。 */
 .folder-section + .folder-section {
   margin-top: 5px;
