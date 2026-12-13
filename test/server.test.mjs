@@ -292,6 +292,29 @@ test('フォルダの表示順だけを変更し、所属シートを保持す�
   assert.throws(() => context.moveExplorerFolder(ids[0], -1), /移動先の位置/);
 });
 
+test('未分類を通常フォルダの間と先頭へ移動できる', () => {
+  const { context, properties } = createContext();
+  let nextFolderId = 0;
+  context.Utilities.getUuid = () => 'unassigned-order-' + ++nextFolderId;
+  context.createExplorerFolder('一番目');
+  context.createExplorerFolder('二番目');
+  const ids = context.getExplorerState().folders.map((folder) => folder.id);
+
+  // 未分類を間へ移し、その後に通常フォルダを未分類より後ろへ移します。
+  assert.equal(context.getExplorerState().unassignedIndex, 2);
+  assert.equal(context.moveExplorerFolder(null, 1).unassignedIndex, 1);
+  const moved = context.moveExplorerFolder(ids[0], 2);
+  assert.equal(moved.unassignedIndex, 0);
+  assert.deepEqual(
+    Array.from(moved.folders, (folder) => folder.id),
+    [ids[1], ids[0]],
+  );
+  assert.equal(properties.get('explorerUnassignedIndex'), '0');
+  assert.equal(context.moveExplorerFolder(null, 2).unassignedIndex, 2);
+  assert.equal(context.deleteExplorerFolder(ids[1]).unassignedIndex, 1);
+  assert.equal(context.createExplorerFolder('三番目').unassignedIndex, 2);
+});
+
 test('フォルダ名の変更で所属と表示順を維持する', () => {
   const { context, properties, getLockCount } = createContext();
 

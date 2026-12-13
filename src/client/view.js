@@ -1,21 +1,20 @@
 /** 保存状態から、通常フォルダと未分類を同じ表示用の形に揃えます。 */
 function createViewFolders(state) {
-  // 未分類の所属は独立した保存値から作り、通常フォルダの配列には保存しません。
-  return [
-    ...state.folders.map((folder) => ({
-      ...folder,
-      kind: 'folder',
-      key: 'folder:' + folder.id,
-    })),
-    {
-      kind: 'unassigned',
-      key: 'unassigned',
-      id: null,
-      name: '未分類',
-      sheetIds: state.unassignedSheetIds,
-      color: null,
-    },
-  ];
+  // 未分類の所属と表示位置を独立した保存値から作ります。
+  const folders = state.folders.map((folder) => ({
+    ...folder,
+    kind: 'folder',
+    key: 'folder:' + folder.id,
+  }));
+  folders.splice(state.unassignedIndex ?? folders.length, 0, {
+    kind: 'unassigned',
+    key: 'unassigned',
+    id: null,
+    name: '未分類',
+    sheetIds: state.unassignedSheetIds,
+    color: null,
+  });
+  return folders;
 }
 
 // フォルダと未分類の一覧を、共通の表示用フォルダから描画します。
@@ -32,9 +31,13 @@ function render(state) {
     else section.id = 'unassigned-section';
     const heading = document.createElement('div');
     heading.className = 'folder-heading';
+    heading.draggable = true;
+    bindFolderDrag(
+      heading,
+      section,
+      folder.kind === 'unassigned' ? null : folder.id,
+    );
     if (folder.kind === 'folder') {
-      heading.draggable = true;
-      bindFolderDrag(heading, section, folder.id);
       heading.addEventListener('contextmenu', (event) => {
         event.preventDefault();
         openContextMenu(

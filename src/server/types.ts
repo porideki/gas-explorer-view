@@ -15,5 +15,6 @@ type ExplorerState = {
   folders: ExplorerFolder[];
   sheets: ExplorerSheet[];
   unassignedSheetIds: number[];
+  unassignedIndex: number;
   activeSheetId: number;
 };

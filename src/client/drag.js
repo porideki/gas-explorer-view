@@ -7,10 +7,10 @@ const dropIndicator = document.getElementById('drop-indicator');
 /** ドラッグしたフォルダを除いた一覧で、境界の挿入番号を求めます。 */
 function folderInsertionIndex(folderId, boundary) {
   const sections = Array.from(
-    foldersElement.querySelectorAll('.folder-section[data-folder-id]'),
+    foldersElement.querySelectorAll(':scope > .folder-section'),
   );
   const sourceIndex = sections.findIndex(
-    (section) => section.dataset.folderId === folderId,
+    (section) => (section.dataset.folderId ?? null) === folderId,
   );
   return boundary - Number(sourceIndex >= 0 && sourceIndex < boundary);
 }
@@ -22,11 +22,11 @@ function bindFolderDrag(heading, section, folderId) {
       event.preventDefault();
       return;
     }
-    draggedFolderId = folderId;
+    draggedFolderId = folderId === null ? 'unassigned' : folderId;
     suppressFolderClick = true;
     const rect = section.getBoundingClientRect();
     event.dataTransfer.effectAllowed = 'move';
-    event.dataTransfer.setData('text/plain', 'folder:' + folderId);
+    event.dataTransfer.setData('text/plain', 'folder:' + draggedFolderId);
     event.dataTransfer.setDragImage(
       heading,
       event.clientX - rect.left,
@@ -35,24 +35,17 @@ function bindFolderDrag(heading, section, folderId) {
   });
 }
 
-/** フォルダの前後境界を求め、未分類は常に末尾へ固定します。 */
+/** 見出しの上下から、未分類も含む並べ替え境界を求めます。 */
 function folderDropPosition(section, event) {
   const sections = Array.from(
-    foldersElement.querySelectorAll('.folder-section[data-folder-id]'),
+    foldersElement.querySelectorAll(':scope > .folder-section'),
   );
   const index = sections.indexOf(section);
   const heading = section.querySelector('.folder-heading');
   const rect = heading.getBoundingClientRect();
-  const boundary =
-    index < 0
-      ? sections.length
-      : index + Number(event.clientY >= rect.top + rect.height / 2);
+  const boundary = index + Number(event.clientY >= rect.top + rect.height / 2);
   // 隣接する「前」と「後」は同じ境界なので、次の見出し上端へ揃えます。
-  const nextHeading =
-    sections[boundary]?.querySelector('.folder-heading') ||
-    document
-      .getElementById('unassigned-section')
-      ?.querySelector('.folder-heading');
+  const nextHeading = sections[boundary]?.querySelector('.folder-heading');
   return {
     boundary,
     marker: {
@@ -60,7 +53,8 @@ function folderDropPosition(section, event) {
       y:
         boundary === 0
           ? rect.top
-          : (nextHeading?.getBoundingClientRect().top ?? rect.top),
+          : (nextHeading?.getBoundingClientRect().top ??
+            section.getBoundingClientRect().bottom),
       width: rect.width,
     },
   };
@@ -78,14 +72,14 @@ function bindFolderDropTarget(section) {
     if (draggedFolderId === null) return;
     event.preventDefault();
     event.stopPropagation();
+    const folderId = draggedFolderId === 'unassigned' ? null : draggedFolderId;
     const targetIndex = folderInsertionIndex(
-      draggedFolderId,
+      folderId,
       folderDropPosition(section, event).boundary,
     );
     const sourceIndex = Array.from(
-      foldersElement.querySelectorAll('.folder-section[data-folder-id]'),
-    ).findIndex((item) => item.dataset.folderId === draggedFolderId);
-    const folderId = draggedFolderId;
+      foldersElement.querySelectorAll(':scope > .folder-section'),
+    ).findIndex((item) => (item.dataset.folderId ?? null) === folderId);
     clearFolderDrag();
     if (sourceIndex === targetIndex) return applyPendingRemoteState();
     mutate('moveExplorerFolder', folderId, targetIndex);

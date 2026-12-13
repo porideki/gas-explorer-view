@@ -9,8 +9,13 @@ function createExplorerFolder(name: string): ExplorerState {
   lock.waitLock(10000);
   try {
     const folders = readExplorerFolders();
+    const unassignedIndex = readUnassignedIndex(folders.length);
     folders.push({ id: Utilities.getUuid(), name: normalized, sheetIds: [] });
     writeExplorerFolders(folders);
+    // 未分類が末尾にある場合は、新規フォルダもその前へ追加します。
+    if (unassignedIndex === folders.length - 1) {
+      writeUnassignedIndex(folders.length);
+    }
   } finally {
     lock.releaseLock();
   }
@@ -38,12 +43,12 @@ function renameExplorerFolder(folderId: string, name: string): ExplorerState {
   return getExplorerState();
 }
 
-/** フォルダを指定位置へ移し、シートの所属と未分類の位置を維持します。 */
+/** 通常フォルダまたは未分類を指定位置へ移します。 */
 function moveExplorerFolder(
-  folderId: string,
+  folderId: string | null,
   targetIndex: number,
 ): ExplorerState {
-  // 不正な位置を拒否し、現在の保存順をロック内で並べ替えます。
+  // 不正な位置を拒否し、未分類を含む表示順をロック内で並べ替えます。
   if (!Number.isInteger(targetIndex) || targetIndex < 0) {
     throw new Error('移動先の位置が正しくありません。');
   }
@@ -51,11 +56,18 @@ function moveExplorerFolder(
   lock.waitLock(10000);
   try {
     const folders = readExplorerFolders();
-    const sourceIndex = folders.findIndex((folder) => folder.id === folderId);
+    const order: (string | null)[] = folders.map((folder) => folder.id);
+    order.splice(readUnassignedIndex(folders.length), 0, null);
+    const sourceIndex = order.indexOf(folderId);
     if (sourceIndex < 0) throw new Error('フォルダが見つかりません。');
-    const [folder] = folders.splice(sourceIndex, 1);
-    folders.splice(Math.min(targetIndex, folders.length), 0, folder);
-    writeExplorerFolders(folders);
+    const [movedId] = order.splice(sourceIndex, 1);
+    order.splice(Math.min(targetIndex, order.length), 0, movedId);
+    writeUnassignedIndex(order.indexOf(null));
+    writeExplorerFolders(
+      order
+        .filter((id) => id !== null)
+        .map((id) => folders.find((folder) => folder.id === id)!),
+    );
   } finally {
     lock.releaseLock();
   }
@@ -134,12 +146,14 @@ function deleteExplorerFolder(folderId: string): ExplorerState {
     const folders = readExplorerFolders();
     const index = folders.findIndex((folder) => folder.id === folderId);
     if (index < 0) throw new Error('フォルダが見つかりません。');
+    const unassignedIndex = readUnassignedIndex(folders.length);
     const [removed] = folders.splice(index, 1);
     const unassigned = getExplorerState().unassignedSheetIds;
     removed.sheetIds.forEach((id) => {
       if (!unassigned.includes(id)) unassigned.push(id);
     });
     writeExplorerFolders(folders);
+    writeUnassignedIndex(unassignedIndex - Number(index < unassignedIndex));
     writeUnassignedOrder(unassigned);
   } finally {
     lock.releaseLock();
