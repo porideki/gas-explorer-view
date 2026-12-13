@@ -6,6 +6,15 @@ function createSheetItem(sheet) {
   item.dataset.hidden = String(sheet.hidden);
   item.dataset.active = String(sheet.id === currentState.activeSheetId);
   applyItemColors(item, sheet.color);
+  // シート名と行の余白からドラッグし、メニューと削除ボタンは操作を優先します。
+  item.draggable = true;
+  item.addEventListener('dragstart', (event) => {
+    if (event.target.closest('.menu-trigger, .remove-sheet')) {
+      event.preventDefault();
+      return;
+    }
+    startSheetDrag(event, item, sheet.id);
+  });
   item.addEventListener('contextmenu', (event) => {
     event.preventDefault();
     openContextMenu(
@@ -16,17 +25,6 @@ function createSheetItem(sheet) {
       event.clientX,
       event.clientY,
     );
-  });
-  const handle = document.createElement('span');
-  handle.className = 'drag-handle';
-  // ドットを6個だけ描き、背景の繰り返しによる端の欠けを防ぎます。
-  handle.innerHTML =
-    '<svg viewBox="0 0 16 19" aria-hidden="true"><circle cx="4" cy="3" r="2"/><circle cx="11" cy="3" r="2"/><circle cx="4" cy="9" r="2"/><circle cx="11" cy="9" r="2"/><circle cx="4" cy="15" r="2"/><circle cx="11" cy="15" r="2"/></svg>';
-  handle.draggable = true;
-  handle.title = sheet.name + ' をドラッグして移動';
-  handle.setAttribute('aria-label', handle.title);
-  handle.addEventListener('dragstart', (event) => {
-    startSheetDrag(event, item, sheet.id);
   });
   // 非表示シートの名前は無効なボタンの配色を避け、通常の文字として描画します。
   const label = document.createElement(sheet.hidden ? 'span' : 'button');
@@ -39,7 +37,7 @@ function createSheetItem(sheet) {
   label.title = sheet.name;
   if (sheet.id === currentState.activeSheetId)
     label.setAttribute('aria-current', 'true');
-  item.append(handle, label);
+  item.append(label);
 
   // アイコンを名前の外へ出し、残り幅を名前に渡してメニューの直前へ配置します。
   if (sheet.hidden) {
