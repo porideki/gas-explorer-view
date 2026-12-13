@@ -87,6 +87,13 @@ button.context-menu-action:hover {
   align-items: center;
   gap: 8px;
 }
+/* 検索と名前入力の角丸と高さを、サイドバー内の操作部品に揃えます。 */
+#sheet-search,
+.sidebar-dialog #dialog-content input {
+  min-height: 32px;
+  padding: 6px 8px;
+  border-radius: 6px;
+}
 #sheet-search {
   flex: 1;
   min-width: 0;
