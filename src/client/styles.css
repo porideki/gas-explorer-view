@@ -342,10 +342,6 @@ button.context-menu-action:hover {
 }
 .sheet-row:not([draggable='true']) {
   cursor: default;
-  user-select: none;
-}
-.sheet-row:not([draggable='true']) .sheet {
-  user-select: none;
 }
 .folder-heading:not([draggable='true']) {
   cursor: pointer;
@@ -420,6 +416,14 @@ button.context-menu-action:hover {
 button.sheet:hover {
   background: transparent;
   text-decoration: none;
+}
+/* 検索中に押し続けても、共通CSSのボタン押下枠をシート名に表示しません。 */
+.sheet-row:not([draggable='true']) button.sheet:active,
+.sheet-row:not([draggable='true']) button.sheet:focus:not(:focus-visible) {
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
 }
 .sheet[aria-current='true'] {
   color: #444;
