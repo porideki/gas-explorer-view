@@ -43,6 +43,9 @@ function createViewContext() {
     showEmptyList() {},
     bindDropTarget: (target, list, id) =>
       dropTargets.push({ target, list, id }),
+    bindFolderDrag() {},
+    bindFolderDropTarget() {},
+    suppressFolderClick: false,
     setStatus() {},
     setBusy() {},
     focusMenuTrigger() {},
@@ -62,7 +65,7 @@ test('通常フォルダと未分類を同じ表示用配列と描画処理で�
     sheets: [{ id: 10 }, { id: 20 }],
   };
 
-  // 未分類は独立した保存値から作り、同じ親へ最後の行として追加します。
+  // 未分類は独立した保存値から作り、同じ親へ指定位置に追加します。
   const folders = context.createViewFolders(state);
   assert.deepEqual(
     Array.from(folders, (folder) => folder.kind),
@@ -70,6 +73,13 @@ test('通常フォルダと未分類を同じ表示用配列と描画処理で�
   );
   assert.equal(folders[1].id, null);
   assert.deepEqual(Array.from(folders[1].sheetIds), [20]);
+  assert.deepEqual(
+    Array.from(
+      context.createViewFolders({ ...state, unassignedIndex: 0 }),
+      (folder) => folder.kind,
+    ),
+    ['unassigned', 'folder'],
+  );
   context.render(state);
   assert.equal(foldersElement.children.length, 2);
   const [regular, unassigned] = foldersElement.children;

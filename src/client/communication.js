@@ -38,6 +38,7 @@ function refresh(silent = false) {
       if (
         sidebarDialog.open ||
         draggedSheetId !== null ||
+        draggedFolderId !== null ||
         (silent && !contextMenu.hidden)
       ) {
         pendingRemoteState = state;

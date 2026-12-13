@@ -33,7 +33,8 @@ function applyPendingRemoteState() {
     !busy &&
     !sidebarDialog.open &&
     contextMenu.hidden &&
-    draggedSheetId === null
+    draggedSheetId === null &&
+    draggedFolderId === null
   )
     render(pendingRemoteState);
 }

@@ -30,6 +30,7 @@ function getExplorerState(): ExplorerState {
     folders,
     sheets,
     unassignedSheetIds,
+    unassignedIndex: readUnassignedIndex(folders.length),
     activeSheetId: spreadsheet.getActiveSheet().getSheetId(),
   };
 }

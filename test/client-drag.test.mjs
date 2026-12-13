@@ -241,6 +241,48 @@ test('フォルダ間と見出し直下の余白でも挿入位置を返す', ()
   assert.equal(context.resolveGapPosition({ clientX: 100, clientY: -5 }), null);
 });
 
+test('同じフォルダ境界の前後でバーを同じ高さに表示する', () => {
+  const first = section('first', 0, 75, 38);
+  const second = section('second', 80, 155, 118);
+  const unassigned = section('', 160, 235, 198);
+  const context = createDragContext({ folders: [first, second], unassigned });
+
+  // 上のフォルダの後と下のフォルダの前は、どちらも下の見出し上端です。
+  assert.equal(context.folderDropPosition(first, { clientY: 60 }).marker.y, 80);
+  assert.equal(
+    context.folderDropPosition(second, { clientY: 81 }).marker.y,
+    80,
+  );
+  assert.equal(
+    context.folderDropPosition(second, { clientY: 130 }).marker.y,
+    160,
+  );
+  assert.equal(
+    context.folderDropPosition(unassigned, { clientY: 160 }).marker.y,
+    160,
+  );
+  assert.equal(
+    context.folderDropPosition(unassigned, { clientY: 195 }).boundary,
+    3,
+  );
+  assert.equal(
+    context.folderDropPosition(unassigned, { clientY: 195 }).marker.y,
+    235,
+  );
+});
+
+test('未分類を含む境界から移動元を除いた位置を求める', () => {
+  const first = section('first', 0, 75, 38);
+  const unassigned = section('', 80, 155, 118);
+  delete unassigned.dataset.folderId;
+  const last = section('last', 160, 235, 198);
+  const context = createDragContext({ folders: [first, unassigned, last] });
+
+  // 未分類の後方移動と、未分類より下の通常フォルダの前方移動を数えます。
+  assert.equal(context.folderInsertionIndex(null, 3), 2);
+  assert.equal(context.folderInsertionIndex('last', 0), 0);
+});
+
 test('子要素への進入時にもドロップを受け付ける', () => {
   const context = createDragContext();
   const transfer = {

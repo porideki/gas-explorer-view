@@ -1,5 +1,24 @@
 const EXPLORER_FOLDERS_KEY = 'explorerFolders';
 const EXPLORER_UNASSIGNED_KEY = 'explorerUnassignedSheetIds';
+const EXPLORER_UNASSIGNED_INDEX_KEY = 'explorerUnassignedIndex';
+
+/** 未分類の表示位置を読み取り、未保存なら通常フォルダの後ろに置きます。 */
+function readUnassignedIndex(folderCount: number): number {
+  const properties = PropertiesService.getDocumentProperties();
+  if (!properties) throw new Error('スプレッドシートの設定を開けません。');
+  const saved = properties.getProperty(EXPLORER_UNASSIGNED_INDEX_KEY);
+  const index = saved === null ? folderCount : Number(saved);
+  return Number.isInteger(index)
+    ? Math.max(0, Math.min(index, folderCount))
+    : folderCount;
+}
+
+/** 未分類の表示位置を保存します。 */
+function writeUnassignedIndex(index: number): void {
+  const properties = PropertiesService.getDocumentProperties();
+  if (!properties) throw new Error('スプレッドシートの設定を開けません。');
+  properties.setProperty(EXPLORER_UNASSIGNED_INDEX_KEY, String(index));
+}
 
 /** ドキュメントに保存したフォルダ構成を読み取ります。 */
 function readExplorerFolders(): ExplorerFolder[] {
