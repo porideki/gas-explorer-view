@@ -342,6 +342,10 @@ button.context-menu-action:hover {
 }
 .sheet-row:not([draggable='true']) {
   cursor: default;
+  user-select: none;
+}
+.sheet-row:not([draggable='true']) .sheet {
+  user-select: none;
 }
 .folder-heading:not([draggable='true']) {
   cursor: pointer;
@@ -531,7 +535,11 @@ button.sheet:disabled {
 .context-menu-action.delete-action {
   color: #b3261e;
 }
-.context-menu-action:disabled {
+/* 共通CSSの無効ボタン用の輪郭を消し、通常項目と同じ面に揃えます。 */
+.context-menu button.context-menu-action:disabled {
+  border: 0;
+  outline: 0;
+  box-shadow: none;
   color: #9aa0a6;
   background: #fff;
 }
