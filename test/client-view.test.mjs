@@ -51,6 +51,7 @@ function createViewContext() {
     applyItemColors() {},
     createMenuTrigger: () => element('button'),
     createSheetItem: () => element('li'),
+    bindSearchDragCursor() {},
     showEmptyList() {},
     bindDropTarget: (target, list, id) =>
       dropTargets.push({ target, list, id }),

@@ -40,6 +40,7 @@ function render(state) {
     heading.className = 'folder-heading';
     heading.dataset.searchActive = String(isSheetSearchActive());
     heading.draggable = !isSheetSearchActive();
+    bindSearchDragCursor(heading);
     bindFolderDrag(
       heading,
       section,
