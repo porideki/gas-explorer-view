@@ -38,6 +38,30 @@ function renameExplorerFolder(folderId: string, name: string): ExplorerState {
   return getExplorerState();
 }
 
+/** フォルダを指定位置へ移し、シートの所属と未分類の位置を維持します。 */
+function moveExplorerFolder(
+  folderId: string,
+  targetIndex: number,
+): ExplorerState {
+  // 不正な位置を拒否し、現在の保存順をロック内で並べ替えます。
+  if (!Number.isInteger(targetIndex) || targetIndex < 0) {
+    throw new Error('移動先の位置が正しくありません。');
+  }
+  const lock = LockService.getDocumentLock();
+  lock.waitLock(10000);
+  try {
+    const folders = readExplorerFolders();
+    const sourceIndex = folders.findIndex((folder) => folder.id === folderId);
+    if (sourceIndex < 0) throw new Error('フォルダが見つかりません。');
+    const [folder] = folders.splice(sourceIndex, 1);
+    folders.splice(Math.min(targetIndex, folders.length), 0, folder);
+    writeExplorerFolders(folders);
+  } finally {
+    lock.releaseLock();
+  }
+  return getExplorerState();
+}
+
 /** フォルダの彩色を保存し、全利用者に共有します。 */
 function setExplorerFolderColor(
   folderId: string,

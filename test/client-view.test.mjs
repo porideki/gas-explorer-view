@@ -43,6 +43,9 @@ function createViewContext() {
     showEmptyList() {},
     bindDropTarget: (target, list, id) =>
       dropTargets.push({ target, list, id }),
+    bindFolderDrag() {},
+    bindFolderDropTarget() {},
+    suppressFolderClick: false,
     setStatus() {},
     setBusy() {},
     focusMenuTrigger() {},

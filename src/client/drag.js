@@ -1,6 +1,99 @@
 // ドラッグ中の移動元と挿入位置を保持します。
 let draggedSheetId = null;
+let draggedFolderId = null;
+let suppressFolderClick = false;
 const dropIndicator = document.getElementById('drop-indicator');
+
+/** ドラッグしたフォルダを除いた一覧で、境界の挿入番号を求めます。 */
+function folderInsertionIndex(folderId, boundary) {
+  const sections = Array.from(
+    foldersElement.querySelectorAll('.folder-section[data-folder-id]'),
+  );
+  const sourceIndex = sections.findIndex(
+    (section) => section.dataset.folderId === folderId,
+  );
+  return boundary - Number(sourceIndex >= 0 && sourceIndex < boundary);
+}
+
+/** 見出しの空白と名前からだけフォルダをドラッグできるようにします。 */
+function bindFolderDrag(heading, section, folderId) {
+  heading.addEventListener('dragstart', (event) => {
+    if (event.target.closest('button')) {
+      event.preventDefault();
+      return;
+    }
+    draggedFolderId = folderId;
+    suppressFolderClick = true;
+    const rect = section.getBoundingClientRect();
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', 'folder:' + folderId);
+    event.dataTransfer.setDragImage(
+      heading,
+      event.clientX - rect.left,
+      event.clientY - rect.top,
+    );
+  });
+}
+
+/** フォルダの前後境界を求め、未分類は常に末尾へ固定します。 */
+function folderDropPosition(section, event) {
+  const sections = Array.from(
+    foldersElement.querySelectorAll('.folder-section[data-folder-id]'),
+  );
+  const index = sections.indexOf(section);
+  const heading = section.querySelector('.folder-heading');
+  const rect = heading.getBoundingClientRect();
+  const boundary =
+    index < 0
+      ? sections.length
+      : index + Number(event.clientY >= rect.top + rect.height / 2);
+  return {
+    boundary,
+    marker: {
+      x: rect.left,
+      y:
+        index < 0 || boundary === index
+          ? rect.top
+          : section.getBoundingClientRect().bottom,
+      width: rect.width,
+    },
+  };
+}
+
+/** フォルダをドロップできる範囲を、各フォルダと未分類の領域に設定します。 */
+function bindFolderDropTarget(section) {
+  section.addEventListener('dragover', (event) => {
+    if (draggedFolderId === null) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    showDropPosition(folderDropPosition(section, event));
+  });
+  section.addEventListener('drop', (event) => {
+    if (draggedFolderId === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const targetIndex = folderInsertionIndex(
+      draggedFolderId,
+      folderDropPosition(section, event).boundary,
+    );
+    const sourceIndex = Array.from(
+      foldersElement.querySelectorAll('.folder-section[data-folder-id]'),
+    ).findIndex((item) => item.dataset.folderId === draggedFolderId);
+    const folderId = draggedFolderId;
+    clearFolderDrag();
+    if (sourceIndex === targetIndex) return applyPendingRemoteState();
+    mutate('moveExplorerFolder', folderId, targetIndex);
+  });
+}
+
+/** ドラッグ表示を消し、直後に発生するクリックだけを抑止します。 */
+function clearFolderDrag() {
+  draggedFolderId = null;
+  dropIndicator.hidden = true;
+  setTimeout(() => {
+    suppressFolderClick = false;
+  }, 0);
+}
 
 /** 表示中の境界を、移動元を除いた挿入番号に直します。 */
 function insertionIndex(list, sheetId, boundary) {
@@ -203,6 +296,11 @@ function bindDropTarget(element, list, folderId) {
 }
 
 document.addEventListener('dragend', cancelSheetDrag);
+document.addEventListener('dragend', () => {
+  if (draggedFolderId === null) return;
+  clearFolderDrag();
+  applyPendingRemoteState();
+});
 /** 子要素へ入る瞬間も、サイドバーの有効領域を移動先として受け付けます。 */
 function acceptSidebarDrag(event) {
   if (draggedSheetId === null) return;

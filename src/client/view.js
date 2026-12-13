@@ -33,6 +33,8 @@ function render(state) {
     const heading = document.createElement('div');
     heading.className = 'folder-heading';
     if (folder.kind === 'folder') {
+      heading.draggable = true;
+      bindFolderDrag(heading, section, folder.id);
       heading.addEventListener('contextmenu', (event) => {
         event.preventDefault();
         openContextMenu(
@@ -80,6 +82,7 @@ function render(state) {
     });
     // 見出しの空白やフォルダ名からも開閉し、行内ボタンの操作はそのまま受けます。
     heading.addEventListener('click', (event) => {
+      if (suppressFolderClick) return;
       if (event.target.closest('button')) return;
       toggle.click();
     });
@@ -145,6 +148,7 @@ function render(state) {
     showEmptyList(list);
     bindDropTarget(list, list, folder.id);
     bindDropTarget(heading, list, folder.id);
+    bindFolderDropTarget(section);
 
     foldersElement.append(section);
   });
