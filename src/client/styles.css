@@ -156,10 +156,16 @@ button.context-menu-action:hover {
   border: 0;
   font-size: 19px;
 }
-/* フォルダのメニューを追加・削除と同じボタン面に揃えます。 */
+/* フォルダ内の操作ボタンを行の背景になじませます。 */
+.folder-heading .icon-button {
+  background: transparent;
+}
 .folder-heading .menu-trigger {
   border-radius: 7px;
-  background: #fff;
+}
+.folder-heading .icon-button:hover,
+.folder-heading .menu-trigger:hover {
+  background: rgba(60, 64, 67, 0.09);
 }
 .folder-heading .icon-button:focus:not(:focus-visible) {
   outline: none;
@@ -175,15 +181,10 @@ button.context-menu-action:hover {
   background: var(--item-hover);
 }
 .folder-heading[data-colored='true'] .icon-button {
-  background: transparent;
   color: inherit;
 }
 .folder-heading[data-colored='true'] .menu-trigger {
   color: inherit;
-}
-.folder-heading[data-colored='true'] .icon-button:hover,
-.folder-heading[data-colored='true'] .menu-trigger:hover {
-  background: rgba(60, 64, 67, 0.09);
 }
 .folder-heading[data-colored='true'] .icon-button:focus-visible,
 .folder-heading[data-colored='true'] .menu-trigger:focus-visible {
