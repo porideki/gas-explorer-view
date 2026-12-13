@@ -11,13 +11,29 @@ function setBusy(value) {
     });
 }
 
+let savingDotsTimer;
+
 /** 通知内容を更新し、エラー時だけ詳細を開く操作を有効にします。 */
 function setStatus(message, isError = false) {
+  // 前の保存表示を止めてから、通知欄とエラー操作を更新します。
+  clearInterval(savingDotsTimer);
+  savingDotsTimer = undefined;
   status.setAttribute('role', isError ? 'alert' : 'status');
   status.textContent = message;
+  status.setAttribute('aria-live', message === '保存中…' ? 'off' : 'polite');
   statusContainer.classList.toggle('error', isError);
   errorDetailsButton.hidden = !isError;
   errorDetailsButton.title = isError ? message : '';
+
+  // 保存処理中だけドットを1個から3個まで繰り返します。
+  if (message === '保存中…') {
+    let dots = 1;
+    status.textContent = '保存中.';
+    savingDotsTimer = setInterval(() => {
+      dots = (dots % 3) + 1;
+      status.textContent = `保存中${'.'.repeat(dots)}`;
+    }, 500);
+  }
 }
 
 /** エラーを通知欄に表示し、操作を再開できるようにします。 */

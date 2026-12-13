@@ -22,11 +22,13 @@ function mutate(method, ...args) {
 function refresh(silent = false) {
   if (busy || refreshInFlight) return;
   refreshInFlight = true;
+  refreshButton.classList.add('refreshing');
   const requestedVersion = operationVersion;
   if (!silent) setStatus('読み込み中…');
   google.script.run
     .withSuccessHandler((state) => {
       refreshInFlight = false;
+      refreshButton.classList.remove('refreshing');
       if (busy || requestedVersion !== operationVersion) return;
       if (JSON.stringify(state) === JSON.stringify(currentState)) {
         pendingRemoteState = undefined;
@@ -48,6 +50,7 @@ function refresh(silent = false) {
     })
     .withFailureHandler((error) => {
       refreshInFlight = false;
+      refreshButton.classList.remove('refreshing');
       if (!silent && !busy && requestedVersion === operationVersion)
         showError(error);
     })

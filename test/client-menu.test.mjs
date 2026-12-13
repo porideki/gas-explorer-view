@@ -50,6 +50,7 @@ function createMenuContext() {
       'refresh',
       {
         addEventListener() {},
+        classList: { add() {}, remove() {} },
         focus() {
           focusedCount += 1;
           document.activeElement = this;
@@ -91,6 +92,7 @@ function createMenuContext() {
     window: { addEventListener() {} },
     google: { script: { run: runner } },
     setInterval() {},
+    clearInterval() {},
     setTimeout(callback) {
       timeouts.push(callback);
     },
