@@ -19,7 +19,10 @@ function createDragContext({
       addEventListener() {},
     },
     foldersElement: {
-      querySelectorAll: () => [...folders, unassigned].filter(Boolean),
+      querySelectorAll: (selector) =>
+        selector === '.folder-section[data-folder-id]'
+          ? folders
+          : [...folders, unassigned].filter(Boolean),
     },
     mutate: (...args) => mutations.push(args),
     applyPendingRemoteState: () => {
@@ -239,6 +242,28 @@ test('フォルダ間と見出し直下の余白でも挿入位置を返す', ()
   assert.equal(underHeading.folderId, 'second');
   assert.equal(underHeading.boundary, 0);
   assert.equal(context.resolveGapPosition({ clientX: 100, clientY: -5 }), null);
+});
+
+test('同じフォルダ境界の前後でバーを同じ高さに表示する', () => {
+  const first = section('first', 0, 75, 38);
+  const second = section('second', 80, 155, 118);
+  const unassigned = section('', 160, 235, 198);
+  const context = createDragContext({ folders: [first, second], unassigned });
+
+  // 上のフォルダの後と下のフォルダの前は、どちらも下の見出し上端です。
+  assert.equal(context.folderDropPosition(first, { clientY: 60 }).marker.y, 80);
+  assert.equal(
+    context.folderDropPosition(second, { clientY: 81 }).marker.y,
+    80,
+  );
+  assert.equal(
+    context.folderDropPosition(second, { clientY: 130 }).marker.y,
+    160,
+  );
+  assert.equal(
+    context.folderDropPosition(unassigned, { clientY: 160 }).marker.y,
+    160,
+  );
 });
 
 test('子要素への進入時にもドロップを受け付ける', () => {

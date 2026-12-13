@@ -47,14 +47,20 @@ function folderDropPosition(section, event) {
     index < 0
       ? sections.length
       : index + Number(event.clientY >= rect.top + rect.height / 2);
+  // 隣接する「前」と「後」は同じ境界なので、次の見出し上端へ揃えます。
+  const nextHeading =
+    sections[boundary]?.querySelector('.folder-heading') ||
+    document
+      .getElementById('unassigned-section')
+      ?.querySelector('.folder-heading');
   return {
     boundary,
     marker: {
       x: rect.left,
       y:
-        index < 0 || boundary === index
+        boundary === 0
           ? rect.top
-          : section.getBoundingClientRect().bottom,
+          : (nextHeading?.getBoundingClientRect().top ?? rect.top),
       width: rect.width,
     },
   };
