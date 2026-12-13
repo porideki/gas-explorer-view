@@ -343,10 +343,10 @@ button.context-menu-action:hover {
 .sheet-row:not([draggable='true']) {
   cursor: default;
 }
-/* 検索中に行や見出しをつかむ間だけ、並べ替え不可をカーソルで示します。 */
-.sheet-row:not([draggable='true']):active,
-.sheet-row:not([draggable='true']):active .sheet,
-.folder-heading:not([draggable='true']):active {
+/* 検索中に押したまま動かした場合だけ、並べ替え不可をカーソルで示します。 */
+.sheet-row.search-drag-attempt,
+.sheet-row.search-drag-attempt .sheet,
+.folder-heading.search-drag-attempt {
   cursor: not-allowed;
 }
 .folder-heading:not([draggable='true']) {

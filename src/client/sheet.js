@@ -1,3 +1,33 @@
+/** 検索中は押下後に動かした場合だけ、移動不可のカーソルを表示します。 */
+function bindSearchDragCursor(element) {
+  element.addEventListener('pointerdown', (event) => {
+    if (element.draggable || event.button !== 0) return;
+    if (event.target.closest('.menu-trigger, .remove-sheet, .folder-add'))
+      return;
+
+    // 押下位置からの移動量を監視し、通常のクリックでは表示を変えません。
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const onMove = (moveEvent) => {
+      if (moveEvent.pointerId !== event.pointerId) return;
+      if (
+        Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) >= 5
+      )
+        element.classList.add('search-drag-attempt');
+    };
+    const onEnd = (endEvent) => {
+      if (endEvent.pointerId !== event.pointerId) return;
+      element.classList.remove('search-drag-attempt');
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onEnd);
+      document.removeEventListener('pointercancel', onEnd);
+    };
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onEnd);
+    document.addEventListener('pointercancel', onEnd);
+  });
+}
+
 // シート名をテキストとして描画し、選択時には該当シートへ移動します。
 function createSheetItem(sheet) {
   const item = document.createElement('li');
@@ -8,6 +38,7 @@ function createSheetItem(sheet) {
   applyItemColors(item, sheet.color);
   // シート名と行の余白からドラッグし、メニューと削除ボタンは操作を優先します。
   item.draggable = !isSheetSearchActive();
+  bindSearchDragCursor(item);
   item.addEventListener('dragstart', (event) => {
     if (event.target.closest('.menu-trigger, .remove-sheet')) {
       event.preventDefault();
