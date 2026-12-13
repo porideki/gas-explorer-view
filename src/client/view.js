@@ -3,7 +3,9 @@ function render(state) {
   const returnTarget = closeContextMenu();
   pendingRemoteState = undefined;
   currentState = state;
-  foldersElement.replaceChildren();
+  // 未分類の要素とイベントを残し、通常フォルダだけを描き直します。
+  const unassignedSection = unassignedElement.closest('.folder-section');
+  foldersElement.replaceChildren(unassignedSection);
   unassignedElement.replaceChildren();
   state.folders.forEach((folder) => {
     const section = document.createElement('section');
@@ -116,7 +118,7 @@ function render(state) {
     bindDropTarget(list, list, folder.id);
     bindDropTarget(heading, list, folder.id);
 
-    foldersElement.append(section);
+    foldersElement.insertBefore(section, unassignedSection);
   });
   state.unassignedSheetIds.forEach((id) => {
     const sheet = state.sheets.find((item) => item.id === id);

@@ -49,25 +49,26 @@
           </svg>
         </button>
       </header>
-      <div id="folders"></div>
-      <section id="unassigned-section" class="folder-section">
-        <div class="folder-heading">
-          <button
-            id="toggle-unassigned"
-            class="icon-button plain-button toggle"
-            type="button"
-            aria-label="未分類を折りたたむ"
-            aria-expanded="true"
-            aria-controls="unassigned"
-          >
-            <span class="chevron"></span>
-          </button>
-          <span class="folder-name">未分類</span>
-        </div>
-        <div class="sheet-list-container" data-collapsed="false">
-          <ul id="unassigned" class="sheet-list"></ul>
-        </div>
-      </section>
+      <div id="folders">
+        <section id="unassigned-section" class="folder-section">
+          <div class="folder-heading">
+            <button
+              id="toggle-unassigned"
+              class="icon-button plain-button toggle"
+              type="button"
+              aria-label="未分類を折りたたむ"
+              aria-expanded="true"
+              aria-controls="unassigned"
+            >
+              <span class="chevron"></span>
+            </button>
+            <span class="folder-name">未分類</span>
+          </div>
+          <div class="sheet-list-container" data-collapsed="false">
+            <ul id="unassigned" class="sheet-list"></ul>
+          </div>
+        </section>
+      </div>
     </main>
     <div id="drop-indicator" aria-hidden="true" hidden></div>
     <dialog

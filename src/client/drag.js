@@ -98,10 +98,9 @@ function sectionEndPosition(section) {
 
 /** 見出しや一覧の間にある余白も、隣接する挿入位置に割り当てます。 */
 function resolveGapPosition(event) {
-  const sections = [
-    ...foldersElement.querySelectorAll('.folder-section'),
-    document.getElementById('unassigned-section'),
-  ];
+  const sections = Array.from(
+    foldersElement.querySelectorAll(':scope > .folder-section'),
+  );
   // 一覧より上のツールバーは、余白のドロップ領域に含めません。
   if (
     event.clientY <

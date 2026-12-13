@@ -13,7 +13,9 @@ function createDragContext({ folders = [], unassigned = null } = {}) {
         id === 'drop-indicator' ? indicator : unassigned,
       addEventListener() {},
     },
-    foldersElement: { querySelectorAll: () => folders },
+    foldersElement: {
+      querySelectorAll: () => [...folders, unassigned].filter(Boolean),
+    },
   });
   vm.runInContext(
     readFileSync(new URL('../src/client/drag.js', import.meta.url), 'utf8'),
@@ -44,6 +46,7 @@ function section(id, headingTop, sectionBottom, listTop, closed = false) {
   };
   const result = {
     dataset: { folderId: id },
+    classList: { contains: (name) => name === 'folder-section' },
     getBoundingClientRect: () => ({ bottom: sectionBottom }),
     querySelector: (selector) =>
       selector === '.folder-heading' ? heading : list,
@@ -129,6 +132,48 @@ test('閉じたフォルダの見出しは上下とも同じフォルダ末尾�
     assert.equal(position.boundary, 2);
     assert.equal(position.marker.y, 114);
   }
+});
+
+test('未分類の見出し上半分は直前のフォルダ末尾へ向ける', () => {
+  // 静的な未分類を通常フォルダと同じ親要素の直下に置きます。
+  const sidebar = readFileSync(
+    new URL('../src/client/Sidebar.html', import.meta.url),
+    'utf8',
+  );
+  assert.match(
+    sidebar,
+    /<div id="folders">\s*<section id="unassigned-section"/,
+  );
+
+  const previous = section('last', 0, 75, 38);
+  const unassigned = section('', 80, 155, 118);
+  const heading = unassigned.querySelector('.folder-heading');
+  heading.closest = () => ({ previousElementSibling: previous });
+  const context = createDragContext({
+    folders: [previous],
+    unassigned,
+  });
+
+  // 未分類も同じ親のフォルダ行として扱い、直前の兄弟を参照します。
+  const position = context.headingDropPosition(
+    heading,
+    unassigned.querySelector('.sheet-list'),
+    null,
+    { clientY: 85 },
+  );
+  assert.equal(position.folderId, 'last');
+  assert.equal(position.boundary, 1);
+
+  // フォルダがない場合は、未分類の先頭が移動先です。
+  heading.closest = () => ({ previousElementSibling: null });
+  const first = context.headingDropPosition(
+    heading,
+    unassigned.querySelector('.sheet-list'),
+    null,
+    { clientY: 85 },
+  );
+  assert.equal(first.folderId, null);
+  assert.equal(first.boundary, 0);
 });
 
 test('フォルダ間と見出し直下の余白でも挿入位置を返す', () => {
