@@ -28,6 +28,28 @@ button {
 button:disabled {
   cursor: default;
 }
+/* 通信中も共通CSSの無効ボタン用の枠や背景を表示させません。 */
+button:is(
+    .sheet,
+    .menu-trigger,
+    .remove-sheet,
+    .folder-add,
+    .folder-remove
+  ):disabled {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  opacity: 1;
+}
+/* ツールバーのボタンは通常時の白い面と枠を保ちます。 */
+.toolbar button.icon-button:disabled {
+  border: 1px solid var(--line);
+  background: #fff;
+  box-shadow: none;
+  color: var(--ink);
+  opacity: 1;
+}
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {
