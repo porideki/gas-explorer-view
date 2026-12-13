@@ -12,6 +12,7 @@ function createMenuContext() {
   let trigger;
   let focusedCount = 0;
   const timeouts = [];
+  const loggedErrors = [];
   const document = {
     body,
     activeElement: menuItem,
@@ -106,6 +107,7 @@ function createMenuContext() {
     document,
     window: { addEventListener() {} },
     google: { script: { run: runner } },
+    console: { error: (...args) => loggedErrors.push(args) },
     setInterval() {},
     clearInterval() {},
     setTimeout(callback) {
@@ -132,6 +134,7 @@ function createMenuContext() {
     getRefreshButton: () => elements.get('refresh'),
     getStatus: () => status,
     getErrorDetails: () => errorDetails,
+    getLoggedErrors: () => loggedErrors,
     getSidebarDialog: () => elements.get('sidebar-dialog'),
     getRunner: () => runner,
     removeTrigger: () => {
@@ -214,12 +217,12 @@ test('ダイアログ表示中の自動更新は閉じるまで保留する', ()
 });
 
 test('エラー表示中の自動更新は通知と詳細操作を維持する', () => {
-  const { context, getRunner, getStatus, getErrorDetails } =
+  const { context, getRunner, getStatus, getErrorDetails, getLoggedErrors } =
     createMenuContext();
 
   // 自動更新の開始・成功・失敗で、エラー通知と詳細ボタンを変えません。
   getRunner().success({ version: 1 });
-  context.setStatus('通信エラー', true);
+  context.showError(new Error('通信エラー'), 'setExplorerSheetColor');
   const status = getStatus();
   const details = getErrorDetails();
   vm.runInContext('currentState = { version: 1 }', context);
@@ -236,24 +239,29 @@ test('エラー表示中の自動更新は通知と詳細操作を維持する',
   assert.equal(status.textContent, '通信エラー');
   assert.equal(status.getAttribute('role'), 'alert');
   assert.equal(details.hidden, false);
+  assert.equal(getLoggedErrors().length, 2);
 });
 
-test('エラー表示中の手動更新と保存でも通知を上書きしない', () => {
-  const { context, getRunner, getStatus, getErrorDetails } =
+test('異なる操作の成功ではエラーを保ち、同じ操作の成功で解除する', () => {
+  const { context, getRunner, getStatus, getErrorDetails, getLoggedErrors } =
     createMenuContext();
 
-  // 通信前後の通常メッセージはエラーを消さず、新しいエラーだけを表示します。
+  // 保存エラーは手動更新の成功では消えず、同じ保存操作の成功で解除します。
   getRunner().success({ version: 1 });
-  context.setStatus('通信エラー', true);
+  context.showError(new Error('保存エラー'), 'setExplorerSheetColor');
   context.refresh();
-  assert.equal(getStatus().textContent, '通信エラー');
+  assert.equal(getStatus().textContent, '保存エラー');
   getRunner().success({ version: 1 });
-  assert.equal(getStatus().textContent, '通信エラー');
+  assert.equal(getStatus().textContent, '保存エラー');
   context.mutate('setExplorerSheetColor', 10, '#123456');
-  assert.equal(getStatus().textContent, '通信エラー');
-  assert.equal(getErrorDetails().hidden, false);
-  context.setStatus('シート一覧');
-  assert.equal(getStatus().textContent, '通信エラー');
-  context.showError(new Error('新しいエラー'));
-  assert.equal(getStatus().textContent, '新しいエラー');
+  assert.equal(getStatus().textContent, 'シート一覧');
+  assert.equal(getErrorDetails().hidden, true);
+
+  // 後から起きた別のエラーを表示し、その操作の成功で解除します。
+  context.showError(new Error('更新エラー'), 'refresh');
+  assert.equal(getStatus().textContent, '更新エラー');
+  assert.equal(getLoggedErrors().length, 2);
+  context.refresh();
+  getRunner().success({ version: 1 });
+  assert.equal(getStatus().textContent, 'シート一覧');
 });

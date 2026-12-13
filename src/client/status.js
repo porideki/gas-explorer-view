@@ -13,6 +13,7 @@ function setBusy(value) {
 }
 
 let statusDotsTimer;
+let errorOperation;
 
 /** 保存・更新・移動の通信状態を更新アイコンに反映します。 */
 function updateSyncAnimation() {
@@ -45,8 +46,23 @@ function setStatus(message, isError = false, animate = false) {
   }
 }
 
-/** エラーを通知欄に表示し、操作を再開できるようにします。 */
-function showError(error) {
+/** 発生時刻と操作をコンソールに記録します。 */
+function logOperationError(error, operation) {
+  console.error(`[${new Date().toISOString()}] ${operation}`, error);
+}
+
+/** 同じ操作の成功時だけ、表示中のエラーを解除します。 */
+function clearOperationError(operation) {
+  if (errorOperation !== operation) return;
+  errorOperation = undefined;
+  status.setAttribute('role', 'status');
+  setStatus('シート一覧');
+}
+
+/** エラーを通知欄とコンソールに記録し、操作を再開できるようにします。 */
+function showError(error, operation) {
+  logOperationError(error, operation);
+  errorOperation = operation;
   setStatus(
     error && error.message ? error.message : '操作に失敗しました。',
     true,

@@ -8,11 +8,12 @@ function mutate(method, ...args) {
   setBusy(true);
   google.script.run
     .withSuccessHandler((state) => {
+      clearOperationError(method);
       render(state);
       focusMenuTrigger(returnTarget);
     })
     .withFailureHandler((error) => {
-      showError(error);
+      showError(error, method);
       focusMenuTrigger(returnTarget);
     })
     [method](...args);
@@ -31,6 +32,7 @@ function refresh(silent = false) {
       refreshInFlight = false;
       updateSyncAnimation();
       if (busy || requestedVersion !== operationVersion) return;
+      if (!silent) clearOperationError('refresh');
       const settledStatus = silent ? previousStatus : 'シート一覧';
       if (JSON.stringify(state) === JSON.stringify(currentState)) {
         pendingRemoteState = undefined;
@@ -53,8 +55,11 @@ function refresh(silent = false) {
       refreshInFlight = false;
       updateSyncAnimation();
       if (busy || requestedVersion !== operationVersion) return;
-      if (!silent) showError(error);
-      else setStatus(previousStatus);
+      if (!silent) showError(error, 'refresh');
+      else {
+        logOperationError(error, 'background refresh');
+        setStatus(previousStatus);
+      }
     })
     .getExplorerState();
 }
@@ -67,7 +72,10 @@ function activate(sheetId) {
   setStatus('移動中', false, true);
   setBusy(true);
   google.script.run
-    .withSuccessHandler(render)
-    .withFailureHandler(showError)
+    .withSuccessHandler((state) => {
+      clearOperationError('activate');
+      render(state);
+    })
+    .withFailureHandler((error) => showError(error, 'activate'))
     .activateExplorerSheet(sheetId);
 }
