@@ -15,7 +15,8 @@ function loadSidebarColors() {
   const element = () => ({
     addEventListener() {},
     setAttribute() {},
-    classList: { toggle() {} },
+    getAttribute() {},
+    classList: { toggle() {}, add() {}, remove() {} },
   });
   const runner = {
     withSuccessHandler() {
@@ -35,6 +36,7 @@ function loadSidebarColors() {
     window: { addEventListener() {} },
     google: { script: { run: runner } },
     setInterval() {},
+    clearInterval() {},
   });
   vm.runInContext(script, context);
   return context;

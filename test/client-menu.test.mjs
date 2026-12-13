@@ -12,6 +12,7 @@ function createMenuContext() {
   let trigger;
   let focusedCount = 0;
   const timeouts = [];
+  const loggedErrors = [];
   const document = {
     body,
     activeElement: menuItem,
@@ -43,13 +44,27 @@ function createMenuContext() {
       return element === menuItem;
     },
   };
+  const statusAttributes = new Map();
+  const status = {
+    textContent: '',
+    setAttribute(name, value) {
+      statusAttributes.set(name, value);
+    },
+    getAttribute(name) {
+      return statusAttributes.get(name);
+    },
+  };
+  const errorDetails = { hidden: true, title: '', addEventListener() {} };
   const elements = new Map([
     ['context-menu', menu],
     ['sidebar-dialog', { open: false }],
+    ['status', status],
+    ['error-details', errorDetails],
     [
       'refresh',
       {
         addEventListener() {},
+        classList: { add() {}, remove() {}, toggle() {} },
         focus() {
           focusedCount += 1;
           document.activeElement = this;
@@ -60,6 +75,7 @@ function createMenuContext() {
   const generic = () => ({
     addEventListener() {},
     setAttribute() {},
+    getAttribute() {},
     classList: { toggle() {} },
   });
   const originalGet = document.getElementById;
@@ -69,7 +85,8 @@ function createMenuContext() {
       this.success = handler;
       return this;
     },
-    withFailureHandler() {
+    withFailureHandler(handler) {
+      this.failure = handler;
       return this;
     },
     getExplorerState() {},
@@ -90,7 +107,9 @@ function createMenuContext() {
     document,
     window: { addEventListener() {} },
     google: { script: { run: runner } },
+    console: { error: (...args) => loggedErrors.push(args) },
     setInterval() {},
+    clearInterval() {},
     setTimeout(callback) {
       timeouts.push(callback);
     },
@@ -113,6 +132,9 @@ function createMenuContext() {
     getFocusedCount: () => focusedCount,
     getTrigger: () => trigger,
     getRefreshButton: () => elements.get('refresh'),
+    getStatus: () => status,
+    getErrorDetails: () => errorDetails,
+    getLoggedErrors: () => loggedErrors,
     getSidebarDialog: () => elements.get('sidebar-dialog'),
     getRunner: () => runner,
     removeTrigger: () => {
@@ -192,4 +214,54 @@ test('ダイアログ表示中の自動更新は閉じるまで保留する', ()
   getSidebarDialog().open = false;
   context.applyPendingRemoteState();
   assert.equal(context.renderedState.version, 4);
+});
+
+test('エラー表示中の自動更新は通知と詳細操作を維持する', () => {
+  const { context, getRunner, getStatus, getErrorDetails, getLoggedErrors } =
+    createMenuContext();
+
+  // 自動更新の開始・成功・失敗で、エラー通知と詳細ボタンを変えません。
+  getRunner().success({ version: 1 });
+  context.showError(new Error('通信エラー'), 'setExplorerSheetColor');
+  const status = getStatus();
+  const details = getErrorDetails();
+  vm.runInContext('currentState = { version: 1 }', context);
+  context.refresh(true);
+  assert.equal(status.textContent, '通信エラー');
+  assert.equal(status.getAttribute('role'), 'alert');
+  assert.equal(details.hidden, false);
+  getRunner().success({ version: 1 });
+  assert.equal(status.textContent, '通信エラー');
+  assert.equal(details.hidden, false);
+
+  context.refresh(true);
+  getRunner().failure(new Error('再取得に失敗'));
+  assert.equal(status.textContent, '通信エラー');
+  assert.equal(status.getAttribute('role'), 'alert');
+  assert.equal(details.hidden, false);
+  assert.equal(getLoggedErrors().length, 2);
+});
+
+test('異なる操作の成功ではエラーを保ち、同じ操作の成功で解除する', () => {
+  const { context, getRunner, getStatus, getErrorDetails, getLoggedErrors } =
+    createMenuContext();
+
+  // 保存エラーは手動更新の成功では消えず、同じ保存操作の成功で解除します。
+  getRunner().success({ version: 1 });
+  context.showError(new Error('保存エラー'), 'setExplorerSheetColor');
+  context.refresh();
+  assert.equal(getStatus().textContent, '保存エラー');
+  getRunner().success({ version: 1 });
+  assert.equal(getStatus().textContent, '保存エラー');
+  context.mutate('setExplorerSheetColor', 10, '#123456');
+  assert.equal(getStatus().textContent, 'シート一覧');
+  assert.equal(getErrorDetails().hidden, true);
+
+  // 後から起きた別のエラーを表示し、その操作の成功で解除します。
+  context.showError(new Error('更新エラー'), 'refresh');
+  assert.equal(getStatus().textContent, '更新エラー');
+  assert.equal(getLoggedErrors().length, 2);
+  context.refresh();
+  getRunner().success({ version: 1 });
+  assert.equal(getStatus().textContent, 'シート一覧');
 });

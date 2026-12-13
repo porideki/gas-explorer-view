@@ -152,6 +152,20 @@ button.context-menu-action:hover {
   width: 20px;
   height: 20px;
 }
+/* 更新アイコンに余白を設け、取得中だけ中央で回転させます。 */
+#refresh svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+#refresh.refreshing svg {
+  animation: refresh-spin 900ms linear infinite;
+}
+@keyframes refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 /* フォルダ見出しの枠と、配下のシートの字下げを設定します。 */
 .folder-section + .folder-section {
   margin-top: 5px;
@@ -275,6 +289,9 @@ button.context-menu-action:hover {
   .chevron,
   .sheet-list-container {
     transition: none;
+  }
+  #refresh.refreshing svg {
+    animation: none;
   }
 }
 /* 色バーの有無にかかわらず、シート名の開始位置を揃えます。 */
