@@ -26,8 +26,7 @@ function createSheetItem(sheet) {
   handle.title = sheet.name + ' をドラッグして移動';
   handle.setAttribute('aria-label', handle.title);
   handle.addEventListener('dragstart', (event) => {
-    event.dataTransfer.effectAllowed = 'move';
-    event.dataTransfer.setData('text/plain', String(sheet.id));
+    startSheetDrag(event, item, sheet.id);
   });
   // 非表示シートの名前は無効なボタンの配色を避け、通常の文字として描画します。
   const label = document.createElement(sheet.hidden ? 'span' : 'button');

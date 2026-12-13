@@ -35,7 +35,11 @@ function refresh(silent = false) {
         }
         return;
       }
-      if (sidebarDialog.open || (silent && !contextMenu.hidden)) {
+      if (
+        sidebarDialog.open ||
+        draggedSheetId !== null ||
+        (silent && !contextMenu.hidden)
+      ) {
         pendingRemoteState = state;
         return;
       }

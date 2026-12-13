@@ -230,6 +230,19 @@ button.context-menu-action:hover {
   min-height: 0;
   overflow: hidden;
 }
+/* 挿入位置のバーは画面に重ね、表示中も縦の並びを動かしません。 */
+#drop-indicator {
+  position: fixed;
+  z-index: 20;
+  height: 4px;
+  border-radius: 2px;
+  background: #80868b;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+#drop-indicator[hidden] {
+  display: none;
+}
 /* 一覧の端でもキーボード操作の枠線が切れないよう、ボタンの内側に描きます。 */
 .sheet-list button:focus-visible {
   outline-offset: -2px;
