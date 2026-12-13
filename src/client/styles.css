@@ -26,7 +26,7 @@ button {
   cursor: pointer;
 }
 button:disabled {
-  cursor: default;
+  cursor: not-allowed;
 }
 /* 通信中も共通CSSの無効ボタン用の枠や背景を表示させません。 */
 button:is(
@@ -343,6 +343,12 @@ button.context-menu-action:hover {
 .sheet-row:not([draggable='true']) {
   cursor: default;
 }
+/* 検索中に行や見出しをつかむ間だけ、並べ替え不可をカーソルで示します。 */
+.sheet-row:not([draggable='true']):active,
+.sheet-row:not([draggable='true']):active .sheet,
+.folder-heading:not([draggable='true']):active {
+  cursor: not-allowed;
+}
 .folder-heading:not([draggable='true']) {
   cursor: pointer;
 }
@@ -546,6 +552,7 @@ button.sheet:disabled {
   box-shadow: none;
   color: #9aa0a6;
   background: #fff;
+  cursor: not-allowed;
 }
 .sidebar-dialog #dialog-content input {
   width: 100%;
