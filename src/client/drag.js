@@ -191,19 +191,24 @@ document.addEventListener('dragend', () => {
   clearDropPosition();
   applyPendingRemoteState();
 });
-document.addEventListener('dragover', (event) => {
-  // 行や見出しの外でも、一覧に隣接する余白ならドロップ可能にします。
+/** 子要素へ入る瞬間も、サイドバーの有効領域を移動先として受け付けます。 */
+function acceptSidebarDrag(event) {
   if (draggedSheetId === null) return;
-  if (event.target.closest('.sheet-list, .folder-heading')) return;
-  const position = resolveGapPosition(event);
-  if (position) {
-    event.preventDefault();
-    event.dataTransfer.dropEffect = 'move';
-    showDropPosition(position);
-  } else {
-    dropIndicator.hidden = true;
+  const directTarget = event.target.closest('.sheet-list, .folder-heading');
+  const position = directTarget ? null : resolveGapPosition(event);
+  if (!directTarget && !position) {
+    if (event.type === 'dragover') dropIndicator.hidden = true;
+    return;
   }
-});
+
+  // キャプチャ段階で受け付け、ブラウザが子要素への進入時に不可表示へ戻すのを防ぎます。
+  event.preventDefault();
+  event.dataTransfer.dropEffect = 'move';
+  if (position) showDropPosition(position);
+}
+
+document.addEventListener('dragenter', acceptSidebarDrag, true);
+document.addEventListener('dragover', acceptSidebarDrag, true);
 document.addEventListener('drop', (event) => {
   if (draggedSheetId === null) return;
   const position = resolveGapPosition(event);

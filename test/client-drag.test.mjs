@@ -152,3 +152,30 @@ test('フォルダ間と見出し直下の余白でも挿入位置を返す', ()
   assert.equal(underHeading.boundary, 0);
   assert.equal(context.resolveGapPosition({ clientX: 100, clientY: -5 }), null);
 });
+
+test('子要素への進入時にもドロップを受け付ける', () => {
+  const context = createDragContext();
+  const transfer = {
+    dropEffect: 'none',
+    setData() {},
+    setDragImage() {},
+  };
+  context.startSheetDrag(
+    { clientX: 10, clientY: 10, dataTransfer: transfer },
+    { getBoundingClientRect: () => ({ left: 0, top: 0 }) },
+    10,
+  );
+
+  // ネストした行に入る瞬間でも、キャプチャ段階で不可表示を防ぎます。
+  let accepted = false;
+  context.acceptSidebarDrag({
+    type: 'dragenter',
+    target: { closest: () => ({ className: 'sheet-list' }) },
+    dataTransfer: transfer,
+    preventDefault: () => {
+      accepted = true;
+    },
+  });
+  assert.equal(accepted, true);
+  assert.equal(transfer.dropEffect, 'move');
+});
