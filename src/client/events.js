@@ -4,6 +4,11 @@ showCreateFolderButton.addEventListener('click', () => {
 });
 refreshButton.addEventListener('click', () => refresh());
 
+// 入力のたびに現在の保存状態から結果を描き直します。
+searchInput.addEventListener('input', () => {
+  if (currentState) render(currentState);
+});
+
 // エラー通知から全文を共通ダイアログで開きます。
 errorDetailsButton.addEventListener('click', () => {
   openSidebarDialog({

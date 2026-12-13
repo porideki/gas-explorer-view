@@ -67,6 +67,9 @@ function openContextMenu(kind, id, label, color, x, y) {
   sheetActions.hidden = kind !== 'sheet';
   folderActions.hidden = kind !== 'folder';
   sheetActionsAfterColor.hidden = kind !== 'sheet';
+  menuDuplicateButton.disabled = isSheetSearchActive();
+  menuCopyToButton.disabled = isSheetSearchActive();
+  menuFolderAddSheetButton.disabled = isSheetSearchActive();
   if (sheet) {
     menuProtectButton.textContent = sheet.protected
       ? 'シートの保護を解除'

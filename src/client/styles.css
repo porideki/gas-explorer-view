@@ -26,7 +26,7 @@ button {
   cursor: pointer;
 }
 button:disabled {
-  cursor: default;
+  cursor: not-allowed;
 }
 /* 通信中も共通CSSの無効ボタン用の枠や背景を表示させません。 */
 button:is(
@@ -77,6 +77,31 @@ button.context-menu-action:hover {
   align-items: center;
   gap: 6px;
   margin-bottom: 10px;
+}
+/* 検索欄と件数を同じ行に置き、操作制限を検索中だけ示します。 */
+.search-area {
+  margin-bottom: 10px;
+}
+.search-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#sheet-search {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+#search-count {
+  flex: none;
+}
+#search-count[hidden],
+#search-hint[hidden] {
+  display: none;
+}
+#search-hint {
+  margin: 4px 0 0;
+  font-size: 12px;
 }
 /* 通知が長い場合も操作ボタンの位置と行の高さを保ちます。 */
 .status-container {
@@ -235,6 +260,16 @@ button.context-menu-action:hover {
   font-size: 16px;
   font-weight: 700;
 }
+.folder-match-count {
+  flex: none;
+  font-size: 13px;
+}
+.folder-heading[data-search-active='true'] .folder-name {
+  flex: 0 1 auto;
+}
+.folder-heading[data-search-active='true'] .folder-match-count {
+  margin-right: auto;
+}
 .chevron {
   display: block;
   width: 0;
@@ -304,6 +339,18 @@ button.context-menu-action:hover {
   padding-left: 8px;
   padding-right: 7px;
   cursor: grab;
+}
+.sheet-row:not([draggable='true']) {
+  cursor: default;
+}
+/* 検索中に行や見出しをつかむ間だけ、並べ替え不可をカーソルで示します。 */
+.sheet-row:not([draggable='true']):active,
+.sheet-row:not([draggable='true']):active .sheet,
+.folder-heading:not([draggable='true']):active {
+  cursor: not-allowed;
+}
+.folder-heading:not([draggable='true']) {
+  cursor: pointer;
 }
 /* 一覧の左余白に表示中のシートを示すドットを置きます。 */
 .sheet-row[data-active='true']::before {
@@ -375,6 +422,14 @@ button.context-menu-action:hover {
 button.sheet:hover {
   background: transparent;
   text-decoration: none;
+}
+/* 検索中に押し続けても、共通CSSのボタン押下枠をシート名に表示しません。 */
+.sheet-row:not([draggable='true']) button.sheet:active,
+.sheet-row:not([draggable='true']) button.sheet:focus:not(:focus-visible) {
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
 }
 .sheet[aria-current='true'] {
   color: #444;
@@ -490,9 +545,14 @@ button.sheet:disabled {
 .context-menu-action.delete-action {
   color: #b3261e;
 }
-.context-menu-action:disabled {
+/* 共通CSSの無効ボタン用の輪郭を消し、通常項目と同じ面に揃えます。 */
+.context-menu button.context-menu-action:disabled {
+  border: 0;
+  outline: 0;
+  box-shadow: none;
   color: #9aa0a6;
   background: #fff;
+  cursor: not-allowed;
 }
 .sidebar-dialog #dialog-content input {
   width: 100%;

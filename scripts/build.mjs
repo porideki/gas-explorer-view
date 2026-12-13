@@ -65,6 +65,7 @@ const sidebarScripts = [
   'menu.js',
   'sheet.js',
   'drag.js',
+  'search.js',
   'view.js',
   'communication.js',
   'events.js',
