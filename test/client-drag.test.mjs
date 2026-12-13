@@ -4,20 +4,52 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 /** ドラッグ位置の計算に必要な画面要素だけを用意します。 */
-function createDragContext() {
+function createDragContext({ folders = [], unassigned = null } = {}) {
   // イベント登録とバーの参照を最小限の代用品で受けます。
   const indicator = { style: {}, hidden: true };
   const context = vm.createContext({
     document: {
-      getElementById: () => indicator,
+      getElementById: (id) =>
+        id === 'drop-indicator' ? indicator : unassigned,
       addEventListener() {},
     },
+    foldersElement: { querySelectorAll: () => folders },
   });
   vm.runInContext(
     readFileSync(new URL('../src/client/drag.js', import.meta.url), 'utf8'),
     context,
   );
   return context;
+}
+
+/** フォルダと余白の位置関係を再現します。 */
+function section(id, headingTop, sectionBottom, listTop, closed = false) {
+  const heading = {
+    getBoundingClientRect: () => ({
+      left: 0,
+      right: 200,
+      top: headingTop,
+      bottom: headingTop + 34,
+      height: 34,
+    }),
+  };
+  const list = {
+    parentElement: { dataset: { collapsed: String(closed) } },
+    querySelectorAll: () => [row(10)],
+    getBoundingClientRect: () => ({
+      left: 20,
+      top: listTop,
+      width: 180,
+    }),
+  };
+  const result = {
+    dataset: { folderId: id },
+    getBoundingClientRect: () => ({ bottom: sectionBottom }),
+    querySelector: (selector) =>
+      selector === '.folder-heading' ? heading : list,
+  };
+  heading.closest = () => ({ previousElementSibling: null });
+  return result;
 }
 
 /** シート ID を保持した行の代用品を作ります。 */
@@ -97,4 +129,26 @@ test('閉じたフォルダの見出しは上下とも同じフォルダ末尾�
     assert.equal(position.boundary, 2);
     assert.equal(position.marker.y, 114);
   }
+});
+
+test('フォルダ間と見出し直下の余白でも挿入位置を返す', () => {
+  const first = section('first', 0, 75, 38);
+  const second = section('second', 80, 155, 118);
+  const unassigned = section('', 160, 235, 198);
+  const context = createDragContext({
+    folders: [first, second],
+    unassigned,
+  });
+
+  // フォルダ間は上のフォルダ末尾、見出し直下は同じフォルダ先頭です。
+  const between = context.resolveGapPosition({ clientX: 100, clientY: 77 });
+  assert.equal(between.folderId, 'first');
+  assert.equal(between.boundary, 1);
+  const underHeading = context.resolveGapPosition({
+    clientX: 100,
+    clientY: 116,
+  });
+  assert.equal(underHeading.folderId, 'second');
+  assert.equal(underHeading.boundary, 0);
+  assert.equal(context.resolveGapPosition({ clientX: 100, clientY: -5 }), null);
 });

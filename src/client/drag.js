@@ -77,6 +77,66 @@ function resolveDropPosition(element, list, folderId, event) {
   return { list, folderId, boundary, marker: listBoundary(list, boundary) };
 }
 
+/** フォルダの末尾に対応する挿入位置を返します。 */
+function sectionEndPosition(section) {
+  const list = section.querySelector('.sheet-list');
+  const boundary = list.querySelectorAll('.sheet-row').length;
+  const closed = list.parentElement.dataset.collapsed === 'true';
+  return {
+    list,
+    folderId: section.dataset.folderId || null,
+    boundary,
+    marker: closed
+      ? {
+          ...listBoundary(list, boundary),
+          y: section.querySelector('.folder-heading').getBoundingClientRect()
+            .bottom,
+        }
+      : listBoundary(list, boundary),
+  };
+}
+
+/** 見出しや一覧の間にある余白も、隣接する挿入位置に割り当てます。 */
+function resolveGapPosition(event) {
+  const sections = [
+    ...foldersElement.querySelectorAll('.folder-section'),
+    document.getElementById('unassigned-section'),
+  ];
+  // 一覧より上のツールバーは、余白のドロップ領域に含めません。
+  if (
+    event.clientY <
+    sections[0].querySelector('.folder-heading').getBoundingClientRect().top
+  ) {
+    return null;
+  }
+  let previous = null;
+  for (const section of sections) {
+    const heading = section.querySelector('.folder-heading');
+    const headingRect = heading.getBoundingClientRect();
+    const sectionRect = section.getBoundingClientRect();
+    if (event.clientX < headingRect.left || event.clientX > headingRect.right) {
+      return null;
+    }
+    if (event.clientY < headingRect.top) {
+      return previous ? sectionEndPosition(previous) : null;
+    }
+    if (event.clientY <= sectionRect.bottom) {
+      const list = section.querySelector('.sheet-list');
+      if (event.clientY < list.getBoundingClientRect().top) {
+        return headingDropPosition(
+          heading,
+          list,
+          section.dataset.folderId || null,
+          { clientY: headingRect.bottom },
+        );
+      }
+      return sectionEndPosition(section);
+    }
+    previous = section;
+  }
+  return null;
+}
+
 /** バーを固定配置して、シート一覧の縦方向の寸法を維持します。 */
 function showDropPosition(position) {
   dropIndicator.style.left = position.marker.x + 'px';
@@ -131,10 +191,30 @@ document.addEventListener('dragend', () => {
   clearDropPosition();
   applyPendingRemoteState();
 });
-document.addEventListener('drop', clearDropPosition);
 document.addEventListener('dragover', (event) => {
-  // 一覧と見出しの外では、古い挿入位置を示さないようにします。
-  if (!event.target.closest('.sheet-list, .folder-heading')) {
+  // 行や見出しの外でも、一覧に隣接する余白ならドロップ可能にします。
+  if (draggedSheetId === null) return;
+  if (event.target.closest('.sheet-list, .folder-heading')) return;
+  const position = resolveGapPosition(event);
+  if (position) {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    showDropPosition(position);
+  } else {
     dropIndicator.hidden = true;
   }
+});
+document.addEventListener('drop', (event) => {
+  if (draggedSheetId === null) return;
+  const position = resolveGapPosition(event);
+  if (!position) return clearDropPosition();
+  event.preventDefault();
+  const sheetId = draggedSheetId;
+  clearDropPosition();
+  mutate(
+    'moveExplorerSheet',
+    sheetId,
+    position.folderId,
+    insertionIndex(position.list, sheetId, position.boundary),
+  );
 });
