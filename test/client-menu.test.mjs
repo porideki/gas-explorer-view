@@ -237,3 +237,23 @@ test('エラー表示中の自動更新は通知と詳細操作を維持する',
   assert.equal(status.getAttribute('role'), 'alert');
   assert.equal(details.hidden, false);
 });
+
+test('エラー表示中の手動更新と保存でも通知を上書きしない', () => {
+  const { context, getRunner, getStatus, getErrorDetails } =
+    createMenuContext();
+
+  // 通信前後の通常メッセージはエラーを消さず、新しいエラーだけを表示します。
+  getRunner().success({ version: 1 });
+  context.setStatus('通信エラー', true);
+  context.refresh();
+  assert.equal(getStatus().textContent, '通信エラー');
+  getRunner().success({ version: 1 });
+  assert.equal(getStatus().textContent, '通信エラー');
+  context.mutate('setExplorerSheetColor', 10, '#123456');
+  assert.equal(getStatus().textContent, '通信エラー');
+  assert.equal(getErrorDetails().hidden, false);
+  context.setStatus('シート一覧');
+  assert.equal(getStatus().textContent, '通信エラー');
+  context.showError(new Error('新しいエラー'));
+  assert.equal(getStatus().textContent, '新しいエラー');
+});

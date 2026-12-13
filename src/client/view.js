@@ -155,8 +155,7 @@ function render(state) {
 
     foldersElement.append(section);
   });
-  // 自動更新で一覧が変わっても、表示中の通信エラーを消しません。
-  if (busy || status.getAttribute('role') !== 'alert') setStatus('シート一覧');
+  setStatus('シート一覧');
   setBusy(false);
   focusMenuTrigger(returnTarget);
 }

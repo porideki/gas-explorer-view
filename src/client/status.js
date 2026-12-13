@@ -21,6 +21,9 @@ function updateSyncAnimation() {
 
 /** 通知内容を更新し、エラー時だけ詳細を開く操作を有効にします。 */
 function setStatus(message, isError = false, animate = false) {
+  // 表示中のエラーは通常の進行表示や再描画で上書きしません。
+  if (!isError && status.getAttribute('role') === 'alert') return;
+
   // 前の進行表示を止めてから、通知欄とエラー操作を更新します。
   clearInterval(statusDotsTimer);
   statusDotsTimer = undefined;

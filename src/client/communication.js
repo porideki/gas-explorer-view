@@ -25,10 +25,7 @@ function refresh(silent = false) {
   updateSyncAnimation();
   const requestedVersion = operationVersion;
   const previousStatus = status.textContent;
-  const previousWasError = status.getAttribute('role') === 'alert';
-  const preserveError = silent && previousWasError;
-  // エラーの詳細を確認できるよう、自動更新中は既存のエラー表示を保ちます。
-  if (!preserveError) setStatus('更新中', false, true);
+  setStatus('更新中', false, true);
   google.script.run
     .withSuccessHandler((state) => {
       refreshInFlight = false;
@@ -37,7 +34,7 @@ function refresh(silent = false) {
       const settledStatus = silent ? previousStatus : 'シート一覧';
       if (JSON.stringify(state) === JSON.stringify(currentState)) {
         pendingRemoteState = undefined;
-        if (!preserveError) setStatus(settledStatus);
+        setStatus(settledStatus);
         return;
       }
       if (
@@ -47,7 +44,7 @@ function refresh(silent = false) {
         (silent && !contextMenu.hidden)
       ) {
         pendingRemoteState = state;
-        if (!preserveError) setStatus(settledStatus);
+        setStatus(settledStatus);
         return;
       }
       render(state);
@@ -57,7 +54,7 @@ function refresh(silent = false) {
       updateSyncAnimation();
       if (busy || requestedVersion !== operationVersion) return;
       if (!silent) showError(error);
-      else if (!preserveError) setStatus(previousStatus);
+      else setStatus(previousStatus);
     })
     .getExplorerState();
 }

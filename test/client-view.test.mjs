@@ -46,8 +46,6 @@ function createViewContext() {
     bindFolderDrag() {},
     bindFolderDropTarget() {},
     suppressFolderClick: false,
-    busy: false,
-    status: { getAttribute: () => 'status' },
     setStatus() {},
     setBusy() {},
     focusMenuTrigger() {},
@@ -112,19 +110,4 @@ test('通常フォルダと未分類を同じ表示用配列と描画処理で�
   context.render({ ...state, folders: [] });
   assert.equal(foldersElement.children.length, 1);
   assert.equal(foldersElement.children[0].dataset.folderKind, 'unassigned');
-});
-
-test('自動更新の再描画ではエラー通知を維持する', () => {
-  const { context } = createViewContext();
-  const messages = [];
-  const state = { folders: [], unassignedSheetIds: [], sheets: [] };
-
-  // 通信エラー中の背景描画では通知を触らず、保存後の描画では通常表示へ戻します。
-  context.status.getAttribute = () => 'alert';
-  context.setStatus = (message) => messages.push(message);
-  context.render(state);
-  assert.deepEqual(messages, []);
-  context.busy = true;
-  context.render(state);
-  assert.deepEqual(messages, ['シート一覧']);
 });
