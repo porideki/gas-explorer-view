@@ -254,7 +254,7 @@ button.context-menu-action:hover {
     transition: none;
   }
 }
-/* 色バーの有無にかかわらず、ハンドルとシート名の開始位置を揃えます。 */
+/* 色バーの有無にかかわらず、シート名の開始位置を揃えます。 */
 .sheet-row {
   display: flex;
   position: relative;
@@ -263,6 +263,7 @@ button.context-menu-action:hover {
   gap: 6px;
   padding-left: 8px;
   padding-right: 7px;
+  cursor: grab;
 }
 /* 一覧の左余白に表示中のシートを示すドットを置きます。 */
 .sheet-row[data-active='true']::before {
@@ -300,9 +301,6 @@ button.context-menu-action:hover {
 .sheet-row[data-colored='true'] .menu-trigger:hover {
   background: rgba(60, 64, 67, 0.09);
 }
-.sheet-row[data-colored='true'] .drag-handle {
-  opacity: 1;
-}
 /* 非表示シートの背景・色バー・操作ボタンをまとめて淡くします。 */
 .sheet-row[data-hidden='true'] {
   opacity: 0.52;
@@ -317,21 +315,6 @@ button.context-menu-action:hover {
   min-height: 27px;
   padding-left: 22px;
   color: var(--ink);
-}
-/* 6点のSVGを固定寸法で表示し、ドラッグ操作は親要素で受けます。 */
-.drag-handle {
-  flex: none;
-  width: 16px;
-  height: 19px;
-  opacity: 0.8;
-  cursor: grab;
-}
-.drag-handle svg {
-  display: block;
-  width: 16px;
-  height: 19px;
-  fill: currentColor;
-  pointer-events: none;
 }
 /* 長いシート名は操作ボタンの幅を残し、フォルダ名と同じ省略表示にします。 */
 .sheet {
