@@ -4,7 +4,12 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 /** ドラッグ位置の計算に必要な画面要素だけを用意します。 */
-function createDragContext({ folders = [], unassigned = null } = {}) {
+function createDragContext({
+  folders = [],
+  unassigned = null,
+  mutations = [],
+  pending = { count: 0 },
+} = {}) {
   // イベント登録とバーの参照を最小限の代用品で受けます。
   const indicator = { style: {}, hidden: true };
   const context = vm.createContext({
@@ -15,6 +20,10 @@ function createDragContext({ folders = [], unassigned = null } = {}) {
     },
     foldersElement: {
       querySelectorAll: () => [...folders, unassigned].filter(Boolean),
+    },
+    mutate: (...args) => mutations.push(args),
+    applyPendingRemoteState: () => {
+      pending.count += 1;
     },
   });
   vm.runInContext(
@@ -72,6 +81,49 @@ test('同じ一覧の後方へ動かすと移動元を挿入番号から除く',
   assert.equal(context.insertionIndex(list, 10, 3), 2);
   assert.equal(context.insertionIndex(list, 30, 0), 0);
   assert.equal(context.insertionIndex(list, 40, 3), 3);
+});
+
+test('並びが変わらないドロップでは保存せずキャンセルする', () => {
+  const mutations = [];
+  const pending = { count: 0 };
+  const context = createDragContext({ mutations, pending });
+  const rows = [row(10), row(20), row(30)];
+  const list = { querySelectorAll: () => rows };
+  const transfer = {
+    setData() {},
+    setDragImage() {},
+  };
+  const source = {
+    getBoundingClientRect: () => ({ left: 0, top: 0 }),
+  };
+  const start = () =>
+    context.startSheetDrag(
+      { clientX: 0, clientY: 0, dataTransfer: transfer },
+      source,
+      20,
+    );
+
+  // 前後どちらの境界でも結果が元の位置なら、通信しません。
+  start();
+  context.finishSheetDrop({ list, folderId: 'a', boundary: 1 });
+  start();
+  context.finishSheetDrop({ list, folderId: 'a', boundary: 2 });
+  assert.equal(mutations.length, 0);
+  assert.equal(pending.count, 2);
+  assert.equal(context.document.getElementById('drop-indicator').hidden, true);
+
+  // 別の位置や別フォルダへの移動では、従来どおり保存します。
+  start();
+  context.finishSheetDrop({ list, folderId: 'a', boundary: 0 });
+  assert.deepEqual(mutations[0], ['moveExplorerSheet', 20, 'a', 0]);
+  const otherList = { querySelectorAll: () => [row(40)] };
+  start();
+  context.finishSheetDrop({
+    list: otherList,
+    folderId: 'b',
+    boundary: 1,
+  });
+  assert.deepEqual(mutations[1], ['moveExplorerSheet', 20, 'b', 1]);
 });
 
 test('開いた見出しの上半分は前のフォルダ末尾へ向ける', () => {

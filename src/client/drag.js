@@ -150,6 +150,29 @@ function clearDropPosition() {
   dropIndicator.hidden = true;
 }
 
+/** Escape や変化のないドロップでは、保存せずドラッグだけを終了します。 */
+function cancelSheetDrag() {
+  clearDropPosition();
+  applyPendingRemoteState();
+}
+
+/** 実際の並びが変わる場合だけ、移動先を保存します。 */
+function finishSheetDrop(position) {
+  const sheetId = draggedSheetId;
+  const targetIndex = insertionIndex(position.list, sheetId, position.boundary);
+  const currentIndex = Array.from(
+    position.list.querySelectorAll('.sheet-row'),
+  ).findIndex((row) => Number(row.dataset.sheetId) === sheetId);
+
+  // 同じ一覧の元の位置へ戻す操作は、Escape と同じく保存処理を行いません。
+  if (currentIndex >= 0 && currentIndex === targetIndex) {
+    cancelSheetDrag();
+    return;
+  }
+  clearDropPosition();
+  mutate('moveExplorerSheet', sheetId, position.folderId, targetIndex);
+}
+
 /** シート行全体をカーソルに付くドラッグ画像として使用します。 */
 function startSheetDrag(event, row, sheetId) {
   draggedSheetId = sheetId;
@@ -175,21 +198,11 @@ function bindDropTarget(element, list, folderId) {
     if (draggedSheetId === null) return;
     event.preventDefault();
     const position = resolveDropPosition(element, list, folderId, event);
-    const sheetId = draggedSheetId;
-    clearDropPosition();
-    mutate(
-      'moveExplorerSheet',
-      sheetId,
-      position.folderId,
-      insertionIndex(position.list, sheetId, position.boundary),
-    );
+    finishSheetDrop(position);
   });
 }
 
-document.addEventListener('dragend', () => {
-  clearDropPosition();
-  applyPendingRemoteState();
-});
+document.addEventListener('dragend', cancelSheetDrag);
 /** 子要素へ入る瞬間も、サイドバーの有効領域を移動先として受け付けます。 */
 function acceptSidebarDrag(event) {
   if (draggedSheetId === null) return;
@@ -211,14 +224,7 @@ document.addEventListener('dragover', acceptSidebarDrag, true);
 document.addEventListener('drop', (event) => {
   if (draggedSheetId === null) return;
   const position = resolveGapPosition(event);
-  if (!position) return clearDropPosition();
+  if (!position) return cancelSheetDrag();
   event.preventDefault();
-  const sheetId = draggedSheetId;
-  clearDropPosition();
-  mutate(
-    'moveExplorerSheet',
-    sheetId,
-    position.folderId,
-    insertionIndex(position.list, sheetId, position.boundary),
-  );
+  finishSheetDrop(position);
 });
