@@ -18,7 +18,7 @@ function folderInsertionIndex(folderId, boundary) {
 /** 見出しの空白と名前からだけフォルダをドラッグできるようにします。 */
 function bindFolderDrag(heading, section, folderId) {
   heading.addEventListener('dragstart', (event) => {
-    if (event.target.closest('button')) {
+    if (isSheetSearchActive() || event.target.closest('button')) {
       event.preventDefault();
       return;
     }
@@ -268,6 +268,10 @@ function finishSheetDrop(position) {
 
 /** シート行全体をカーソルに付くドラッグ画像として使用します。 */
 function startSheetDrag(event, row, sheetId) {
+  if (isSheetSearchActive()) {
+    event.preventDefault();
+    return;
+  }
   draggedSheetId = sheetId;
   const rect = row.getBoundingClientRect();
   event.dataTransfer.effectAllowed = 'move';

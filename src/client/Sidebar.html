@@ -49,6 +49,26 @@
           </svg>
         </button>
       </header>
+      <div class="search-area" role="search">
+        <div class="search-line">
+          <input
+            id="sheet-search"
+            type="search"
+            aria-label="シート名を検索"
+            placeholder="シート名を検索"
+            autocomplete="off"
+          />
+          <output
+            id="search-count"
+            for="sheet-search"
+            aria-live="polite"
+            hidden
+          ></output>
+        </div>
+        <p id="search-hint" hidden>
+          検索中は並べ替え・移動・作成・コピーはできません
+        </p>
+      </div>
       <div id="folders"></div>
     </main>
     <div id="drop-indicator" aria-hidden="true" hidden></div>

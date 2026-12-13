@@ -56,6 +56,7 @@ function createMenuContext() {
   };
   const errorDetails = { hidden: true, title: '', addEventListener() {} };
   const elements = new Map([
+    ['sheet-search', { value: '', disabled: false, addEventListener() {} }],
     ['context-menu', menu],
     ['sidebar-dialog', { open: false }],
     ['status', status],

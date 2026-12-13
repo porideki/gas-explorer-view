@@ -32,9 +32,20 @@ function createViewContext() {
   // シート行や通信の代用品を渡し、フォルダの構造だけを確認します。
   const foldersElement = element();
   const dropTargets = [];
+  const searchInput = { value: '' };
+  const searchCount = { hidden: true, textContent: '' };
+  const searchHint = { hidden: true };
   const context = vm.createContext({
     document: { createElement: element },
     foldersElement,
+    searchInput,
+    searchCount,
+    searchHint,
+    showCreateFolderButton: { disabled: false },
+    menuDuplicateButton: { disabled: false },
+    menuCopyToButton: { disabled: false },
+    menuFolderAddSheetButton: { disabled: false },
+    busy: false,
     collapsedFolders: new Set(),
     closeContextMenu: () => null,
     applyItemColors() {},
@@ -51,10 +62,14 @@ function createViewContext() {
     focusMenuTrigger() {},
   });
   vm.runInContext(
+    readFileSync(new URL('../src/client/search.js', import.meta.url), 'utf8'),
+    context,
+  );
+  vm.runInContext(
     readFileSync(new URL('../src/client/view.js', import.meta.url), 'utf8'),
     context,
   );
-  return { context, foldersElement, dropTargets };
+  return { context, foldersElement, dropTargets, searchInput, searchCount };
 }
 
 test('通常フォルダと未分類を同じ表示用配列と描画処理で扱う', () => {
@@ -110,4 +125,53 @@ test('通常フォルダと未分類を同じ表示用配列と描画処理で�
   context.render({ ...state, folders: [] });
   assert.equal(foldersElement.children.length, 1);
   assert.equal(foldersElement.children[0].dataset.folderKind, 'unassigned');
+});
+
+test('シート名検索は開閉状態を保ち、全体と各フォルダの一致数を表示する', () => {
+  const { context, foldersElement, searchInput, searchCount } =
+    createViewContext();
+  const state = {
+    folders: [{ id: 'a', name: '仕事', sheetIds: [10, 11], color: null }],
+    unassignedSheetIds: [20],
+    sheets: [
+      { id: 10, name: '月次報告' },
+      { id: 11, name: '週次報告' },
+      { id: 20, name: '月次集計' },
+    ],
+  };
+
+  // 検索前の開閉状態を変更せず、大小文字を区別しない部分一致を数えます。
+  context.collapsedFolders.add('folder:a');
+  searchInput.value = '月次';
+  context.render(state);
+  assert.equal(searchCount.textContent, '(2)');
+  assert.equal(
+    foldersElement.children[0].children[1].dataset.collapsed,
+    'true',
+  );
+  assert.equal(
+    foldersElement.children[0].children[0].children[2].textContent,
+    '(1)',
+  );
+  assert.equal(
+    foldersElement.children[1].children[0].children[2].textContent,
+    '(1)',
+  );
+  assert.equal(
+    foldersElement.children[0].children[1].children[0].children.length,
+    1,
+  );
+
+  // 0件時は全体だけ件数を示し、入力を消すと通常表示へ戻します。
+  searchInput.value = '該当なし';
+  context.render(state);
+  assert.equal(searchCount.textContent, '(0)');
+  assert.equal(foldersElement.children[0].children[0].children.length, 5);
+  searchInput.value = '';
+  context.render(state);
+  assert.equal(searchCount.hidden, true);
+  assert.equal(
+    foldersElement.children[0].children[1].children[0].children.length,
+    2,
+  );
 });

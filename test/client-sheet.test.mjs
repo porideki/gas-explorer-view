@@ -31,6 +31,7 @@ function createSheetContext() {
     currentState: { activeSheetId: 10 },
     applyItemColors() {},
     createMenuTrigger: () => ({ className: 'menu-trigger' }),
+    isSheetSearchActive: () => false,
   });
   vm.runInContext(
     readFileSync(new URL('../src/client/sheet.js', import.meta.url), 'utf8'),

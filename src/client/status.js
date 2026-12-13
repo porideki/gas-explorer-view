@@ -3,12 +3,17 @@ function setBusy(value) {
   busy = value;
   updateSyncAnimation();
   refreshButton.disabled = value;
+  searchInput.disabled = value;
   document
     .querySelectorAll(
       'button.sheet, .create-sheet button, .create-sheet input, .remove-sheet, .folder-add, .folder-remove, .menu-trigger, #show-create-folder',
     )
     .forEach((control) => {
-      control.disabled = value || control.dataset.hidden === 'true';
+      control.disabled =
+        value ||
+        control.dataset.hidden === 'true' ||
+        (isSheetSearchActive() &&
+          control.matches('.folder-add, #show-create-folder'));
     });
 }
 

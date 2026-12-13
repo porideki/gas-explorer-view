@@ -22,6 +22,7 @@ function createDragContext({
       querySelectorAll: () => [...folders, unassigned].filter(Boolean),
     },
     mutate: (...args) => mutations.push(args),
+    isSheetSearchActive: () => false,
     applyPendingRemoteState: () => {
       pending.count += 1;
     },

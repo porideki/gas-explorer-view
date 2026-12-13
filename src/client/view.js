@@ -23,7 +23,14 @@ function render(state) {
   pendingRemoteState = undefined;
   currentState = state;
   foldersElement.replaceChildren();
+  let totalMatches = 0;
   createViewFolders(state).forEach((folder) => {
+    // 検索中もフォルダの位置と開閉状態を維持し、一致するシートだけを描画します。
+    const folderSheets = folder.sheetIds
+      .map((id) => state.sheets.find((item) => item.id === id))
+      .filter(Boolean);
+    const matchingSheets = folderSheets.filter(matchesSheetSearch);
+    totalMatches += matchingSheets.length;
     const section = document.createElement('section');
     section.className = 'folder-section';
     section.dataset.folderKind = folder.kind;
@@ -31,7 +38,8 @@ function render(state) {
     else section.id = 'unassigned-section';
     const heading = document.createElement('div');
     heading.className = 'folder-heading';
-    heading.draggable = true;
+    heading.dataset.searchActive = String(isSheetSearchActive());
+    heading.draggable = !isSheetSearchActive();
     bindFolderDrag(
       heading,
       section,
@@ -94,6 +102,16 @@ function render(state) {
     name.textContent = folder.name;
     name.title = folder.name;
     heading.append(toggle, name);
+    if (isSheetSearchActive() && matchingSheets.length) {
+      const count = document.createElement('span');
+      count.className = 'folder-match-count';
+      count.textContent = `(${matchingSheets.length})`;
+      count.setAttribute(
+        'aria-label',
+        `一致するシート ${matchingSheets.length} 件`,
+      );
+      heading.append(count);
+    }
 
     // 通常フォルダにだけ、変更と削除につながる操作を追加します。
     if (folder.kind === 'folder') {
@@ -106,6 +124,7 @@ function render(state) {
       add.dataset.folderId = folder.id;
       add.dataset.dialogFocusKey = 'folder-add:' + folder.id;
       add.title = '新しいシートを作成';
+      add.disabled = isSheetSearchActive();
       add.addEventListener('click', () => openCreateSheetDialog(folder, add));
       const remove = document.createElement('button');
       remove.type = 'button';
@@ -144,17 +163,15 @@ function render(state) {
     }
     listContainer.append(list);
     section.append(heading, listContainer);
-    folder.sheetIds.forEach((id) => {
-      const sheet = state.sheets.find((item) => item.id === id);
-      if (sheet) list.append(createSheetItem(sheet));
-    });
-    showEmptyList(list);
+    matchingSheets.forEach((sheet) => list.append(createSheetItem(sheet)));
+    showEmptyList(list, isSheetSearchActive() && folderSheets.length > 0);
     bindDropTarget(list, list, folder.id);
     bindDropTarget(heading, list, folder.id);
     bindFolderDropTarget(section);
 
     foldersElement.append(section);
   });
+  updateSearchControls(totalMatches);
   setStatus('シート一覧');
   setBusy(false);
   focusMenuTrigger(returnTarget);

@@ -7,7 +7,7 @@ function createSheetItem(sheet) {
   item.dataset.active = String(sheet.id === currentState.activeSheetId);
   applyItemColors(item, sheet.color);
   // シート名と行の余白からドラッグし、メニューと削除ボタンは操作を優先します。
-  item.draggable = true;
+  item.draggable = !isSheetSearchActive();
   item.addEventListener('dragstart', (event) => {
     if (event.target.closest('.menu-trigger, .remove-sheet')) {
       event.preventDefault();
@@ -95,10 +95,12 @@ function createSheetItem(sheet) {
 }
 
 // シートがない一覧には、ドロップ領域を残したまま案内を表示します。
-function showEmptyList(list) {
+function showEmptyList(list, hasFilteredSheets = false) {
   if (list.children.length) return;
   const message = document.createElement('li');
   message.className = 'empty-message';
-  message.textContent = 'シートがありません';
+  message.textContent = hasFilteredSheets
+    ? '一致するシートがありません'
+    : 'シートがありません';
   list.append(message);
 }
