@@ -117,34 +117,6 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-// 未分類の一覧と見出しを、ドラッグしたシートの移動先にします。
-bindDropTarget(unassignedElement, unassignedElement, null);
-bindDropTarget(
-  document.querySelector('#unassigned-section .folder-heading'),
-  unassignedElement,
-  null,
-);
-
-// 未分類もフォルダと同じ操作で折りたためます。
-toggleUnassignedButton.addEventListener('click', () => {
-  // 開閉中も一覧を DOM に残し、高さの変化を CSS に任せます。
-  const collapsed =
-    toggleUnassignedButton.getAttribute('aria-expanded') === 'true';
-  unassignedElement.parentElement.dataset.collapsed = String(collapsed);
-  unassignedElement.inert = collapsed;
-  toggleUnassignedButton.setAttribute('aria-expanded', String(!collapsed));
-  toggleUnassignedButton.setAttribute(
-    'aria-label',
-    collapsed ? '未分類を展開する' : '未分類を折りたたむ',
-  );
-});
-document
-  .querySelector('#unassigned-section .folder-heading')
-  .addEventListener('click', (event) => {
-    if (event.target.closest('button')) return;
-    toggleUnassignedButton.click();
-  });
-
 // 表示中のサイドバーを定期更新し、戻ってきた際にも即時に確認します。
 setInterval(() => {
   if (!document.hidden) refresh(true);

@@ -135,16 +135,7 @@ test('閉じたフォルダの見出しは上下とも同じフォルダ末尾�
 });
 
 test('未分類の見出し上半分は直前のフォルダ末尾へ向ける', () => {
-  // 静的な未分類を通常フォルダと同じ親要素の直下に置きます。
-  const sidebar = readFileSync(
-    new URL('../src/client/Sidebar.html', import.meta.url),
-    'utf8',
-  );
-  assert.match(
-    sidebar,
-    /<div id="folders">\s*<section id="unassigned-section"/,
-  );
-
+  // 未分類も通常フォルダと同じ親要素の直下に描画されます。
   const previous = section('last', 0, 75, 38);
   const unassigned = section('', 80, 155, 118);
   const heading = unassigned.querySelector('.folder-heading');
