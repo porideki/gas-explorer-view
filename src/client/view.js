@@ -8,6 +8,7 @@ function render(state) {
   state.folders.forEach((folder) => {
     const section = document.createElement('section');
     section.className = 'folder-section';
+    section.dataset.folderId = folder.id;
     const heading = document.createElement('div');
     heading.className = 'folder-heading';
     heading.addEventListener('contextmenu', (event) => {

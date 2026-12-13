@@ -1,30 +1,140 @@
-// 行の前後またはフォルダ末尾へのドロップ位置を求めます。
+// ドラッグ中の移動元と挿入位置を保持します。
+let draggedSheetId = null;
+const dropIndicator = document.getElementById('drop-indicator');
+
+/** 表示中の境界を、移動元を除いた挿入番号に直します。 */
+function insertionIndex(list, sheetId, boundary) {
+  const rows = Array.from(list.querySelectorAll('.sheet-row'));
+  const sourceIndex = rows.findIndex(
+    (row) => Number(row.dataset.sheetId) === sheetId,
+  );
+  return boundary - Number(sourceIndex >= 0 && sourceIndex < boundary);
+}
+
+/** 一覧の指定境界に、レイアウトを動かさないバーの座標を返します。 */
+function listBoundary(list, boundary) {
+  const rows = Array.from(list.querySelectorAll('.sheet-row'));
+  const next = rows[boundary];
+  const previous = rows[boundary - 1];
+  const rect = list.getBoundingClientRect();
+  return {
+    x: rect.left,
+    y: next
+      ? next.getBoundingClientRect().top
+      : previous
+        ? previous.getBoundingClientRect().bottom
+        : rect.top,
+    width: rect.width,
+  };
+}
+
+/** 見出しの上半分は直前のフォルダ末尾、下半分は同じフォルダ先頭にします。 */
+function headingDropPosition(heading, list, folderId, event) {
+  const rect = heading.getBoundingClientRect();
+  const closed = list.parentElement.dataset.collapsed === 'true';
+  const upper = event.clientY < rect.top + rect.height / 2;
+  const previous = heading.closest('.folder-section').previousElementSibling;
+  if (!closed && upper && previous?.classList.contains('folder-section')) {
+    const previousList = previous.querySelector('.sheet-list');
+    const boundary = previousList.querySelectorAll('.sheet-row').length;
+    const closed = previousList.parentElement.dataset.collapsed === 'true';
+    return {
+      list: previousList,
+      folderId: previous.dataset.folderId || null,
+      boundary,
+      marker: closed
+        ? {
+            ...listBoundary(previousList, boundary),
+            y: previous.querySelector('.folder-heading').getBoundingClientRect()
+              .bottom,
+          }
+        : listBoundary(previousList, boundary),
+    };
+  }
+
+  // 閉じたフォルダは、見出しのどちら側でもそのフォルダの末尾へ入れます。
+  const boundary = closed ? list.querySelectorAll('.sheet-row').length : 0;
+  return {
+    list,
+    folderId,
+    boundary,
+    marker: { ...listBoundary(list, boundary), y: rect.bottom },
+  };
+}
+
+/** 行とフォルダ見出しのどちらでも、同じルールで移動先を求めます。 */
+function resolveDropPosition(element, list, folderId, event) {
+  if (element.classList.contains('folder-heading')) {
+    return headingDropPosition(element, list, folderId, event);
+  }
+  const row = event.target.closest('.sheet-row');
+  const rows = Array.from(list.querySelectorAll('.sheet-row'));
+  const rowIndex = row && list.contains(row) ? rows.indexOf(row) : -1;
+  const after =
+    rowIndex >= 0 &&
+    event.clientY >= row.getBoundingClientRect().top + row.offsetHeight / 2;
+  const boundary = rowIndex < 0 ? rows.length : rowIndex + Number(after);
+  return { list, folderId, boundary, marker: listBoundary(list, boundary) };
+}
+
+/** バーを固定配置して、シート一覧の縦方向の寸法を維持します。 */
+function showDropPosition(position) {
+  dropIndicator.style.left = position.marker.x + 'px';
+  dropIndicator.style.top = position.marker.y + 'px';
+  dropIndicator.style.width = position.marker.width + 'px';
+  dropIndicator.hidden = false;
+}
+
+/** 操作の終了時にドラッグ表示を消します。 */
+function clearDropPosition() {
+  draggedSheetId = null;
+  dropIndicator.hidden = true;
+}
+
+/** シート行全体をカーソルに付くドラッグ画像として使用します。 */
+function startSheetDrag(event, row, sheetId) {
+  draggedSheetId = sheetId;
+  const rect = row.getBoundingClientRect();
+  event.dataTransfer.effectAllowed = 'move';
+  event.dataTransfer.setData('text/plain', String(sheetId));
+  event.dataTransfer.setDragImage(
+    row,
+    event.clientX - rect.left,
+    event.clientY - rect.top,
+  );
+}
+
+/** 移動中の表示と確定時に同じ挿入位置の計算を使います。 */
 function bindDropTarget(element, list, folderId) {
   element.addEventListener('dragover', (event) => {
+    if (draggedSheetId === null) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = 'move';
+    showDropPosition(resolveDropPosition(element, list, folderId, event));
   });
   element.addEventListener('drop', (event) => {
+    if (draggedSheetId === null) return;
     event.preventDefault();
-    const transferredId = event.dataTransfer.getData('text/plain');
-    const sheetId = Number(transferredId);
-    if (!transferredId || !Number.isInteger(sheetId)) return;
-    const row = event.target.closest('.sheet-row');
-    let index =
-      row && list.contains(row)
-        ? Array.from(list.children).indexOf(row) +
-          (event.clientY >
-          row.getBoundingClientRect().top + row.offsetHeight / 2
-            ? 1
-            : 0)
-        : list.querySelectorAll('.sheet-row').length;
-    const source = document.querySelector(
-      '.sheet-row[data-sheet-id="' + sheetId + '"]',
+    const position = resolveDropPosition(element, list, folderId, event);
+    const sheetId = draggedSheetId;
+    clearDropPosition();
+    mutate(
+      'moveExplorerSheet',
+      sheetId,
+      position.folderId,
+      insertionIndex(position.list, sheetId, position.boundary),
     );
-    if (source?.parentElement === list) {
-      const sourceIndex = Array.from(list.children).indexOf(source);
-      if (sourceIndex < index) index -= 1;
-    }
-    mutate('moveExplorerSheet', sheetId, folderId, index);
   });
 }
+
+document.addEventListener('dragend', () => {
+  clearDropPosition();
+  applyPendingRemoteState();
+});
+document.addEventListener('drop', clearDropPosition);
+document.addEventListener('dragover', (event) => {
+  // 一覧と見出しの外では、古い挿入位置を示さないようにします。
+  if (!event.target.closest('.sheet-list, .folder-heading')) {
+    dropIndicator.hidden = true;
+  }
+});
