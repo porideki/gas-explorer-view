@@ -15,6 +15,7 @@ function loadSidebarColors() {
   const element = () => ({
     addEventListener() {},
     setAttribute() {},
+    getAttribute() {},
     classList: { toggle() {}, add() {}, remove() {} },
   });
   const runner = {

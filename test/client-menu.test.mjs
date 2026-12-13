@@ -50,7 +50,7 @@ function createMenuContext() {
       'refresh',
       {
         addEventListener() {},
-        classList: { add() {}, remove() {} },
+        classList: { add() {}, remove() {}, toggle() {} },
         focus() {
           focusedCount += 1;
           document.activeElement = this;
@@ -61,6 +61,7 @@ function createMenuContext() {
   const generic = () => ({
     addEventListener() {},
     setAttribute() {},
+    getAttribute() {},
     classList: { toggle() {} },
   });
   const originalGet = document.getElementById;

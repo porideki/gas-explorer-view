@@ -4,7 +4,7 @@ function mutate(method, ...args) {
   const returnTarget = closeContextMenu();
   operationVersion += 1;
   pendingRemoteState = undefined;
-  setStatus('保存中…');
+  setStatus('保存中', false, true);
   setBusy(true);
   google.script.run
     .withSuccessHandler((state) => {
@@ -22,19 +22,20 @@ function mutate(method, ...args) {
 function refresh(silent = false) {
   if (busy || refreshInFlight) return;
   refreshInFlight = true;
-  refreshButton.classList.add('refreshing');
+  updateSyncAnimation();
   const requestedVersion = operationVersion;
-  if (!silent) setStatus('読み込み中…');
+  const previousStatus = status.textContent;
+  const previousWasError = status.getAttribute('role') === 'alert';
+  setStatus('更新中', false, true);
   google.script.run
     .withSuccessHandler((state) => {
       refreshInFlight = false;
-      refreshButton.classList.remove('refreshing');
+      updateSyncAnimation();
       if (busy || requestedVersion !== operationVersion) return;
+      const settledStatus = silent ? previousStatus : 'シート一覧';
       if (JSON.stringify(state) === JSON.stringify(currentState)) {
         pendingRemoteState = undefined;
-        if (!silent) {
-          setStatus('シート一覧');
-        }
+        setStatus(settledStatus, silent && previousWasError);
         return;
       }
       if (
@@ -44,15 +45,17 @@ function refresh(silent = false) {
         (silent && !contextMenu.hidden)
       ) {
         pendingRemoteState = state;
+        setStatus(settledStatus, silent && previousWasError);
         return;
       }
       render(state);
     })
     .withFailureHandler((error) => {
       refreshInFlight = false;
-      refreshButton.classList.remove('refreshing');
-      if (!silent && !busy && requestedVersion === operationVersion)
-        showError(error);
+      updateSyncAnimation();
+      if (busy || requestedVersion !== operationVersion) return;
+      if (!silent) showError(error);
+      else setStatus(previousStatus, previousWasError);
     })
     .getExplorerState();
 }
@@ -62,7 +65,7 @@ function activate(sheetId) {
   if (busy) return;
   operationVersion += 1;
   pendingRemoteState = undefined;
-  setStatus('移動中…');
+  setStatus('移動中', false, true);
   setBusy(true);
   google.script.run
     .withSuccessHandler(render)
