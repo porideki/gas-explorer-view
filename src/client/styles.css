@@ -274,6 +274,10 @@ button.context-menu-action:hover {
 .folder-heading[data-search-active='true'] .folder-name {
   flex: 0 1 auto;
 }
+/* 一致数を表示しないフォルダでも、操作ボタンを右端に揃えます。 */
+.folder-heading[data-search-active='true'] .folder-name:last-of-type {
+  margin-right: auto;
+}
 .folder-heading[data-search-active='true'] .folder-match-count {
   margin-right: auto;
 }
